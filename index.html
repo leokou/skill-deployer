@@ -1329,7 +1329,8 @@
         <footer class="footer">
             <div class="footer-info" id="footerInfo">已选择 0 个 skill · 0 个智能体 · 0 个项目</div>
             <div class="footer-actions">
-                <button class="btn btn-danger" id="deleteBtn" onclick="deleteSkillsFromAgents()">一键清理</button>
+                <button class="btn btn-danger" id="deleteBtn" onclick="deleteSkillsFromAgents()">清理勾选</button>
+                <button class="btn btn-danger" id="clearAllBtn" onclick="clearAllSkillsFromTargets()">全部清除</button>
                 <button class="btn btn-primary" onclick="deploySkills('symlink', this)">部署符号链接</button>
                 <button class="btn btn-primary" onclick="deploySkills('copy', this)">部署硬链接</button>
             </div>
@@ -1552,7 +1553,7 @@
                 <p id="confirmMessage" style="font-size: 13px; line-height: 1.6; color: var(--text); white-space: pre-wrap; margin: 0;"></p>
                 <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px;">
                     <button class="btn" onclick="closeConfirmModal()">取消</button>
-                    <button class="btn btn-danger" id="confirmOkBtn" onclick="confirmModalOk()">一键清理</button>
+                    <button class="btn btn-danger" id="confirmOkBtn" onclick="confirmModalOk()">清理勾选</button>
                 </div>
             </div>
         </div>
@@ -3194,7 +3195,7 @@
                 alert('请先选择要部署的插件');
                 return;
             }
-            // 只取当前激活页签的已勾选目标（与「一键清理」一致），不再跨页签合并，避免「全部一键部署」
+            // 只取当前激活页签的已勾选目标（与「清理勾选」一致），不再跨页签合并，避免「全部一键部署」
             const targetNames = activePanelTargets();
             if (targetNames.length === 0) {
                 alert(activePanel === 'agents'
@@ -3262,12 +3263,12 @@
 
         let confirmCallback = null;
 
-        function openConfirmModal(title, message, onConfirm, okText = '一键清理', danger = true) {
+        function openConfirmModal(title, message, onConfirm, okText = '清理勾选', danger = true) {
             document.getElementById('confirmTitle').textContent = title;
             document.getElementById('confirmMessage').textContent = message;
             const okBtn = document.getElementById('confirmOkBtn');
             okBtn.textContent = okText;
-            // 破坏性操作（一键清理）用红色按钮，部署等非破坏性操作用主色按钮
+            // 破坏性操作（清理勾选/全部清除）用红色按钮，部署等非破坏性操作用主色按钮
             okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
             confirmCallback = onConfirm;
             document.getElementById('confirmModal').classList.add('active');
@@ -3284,14 +3285,14 @@
             if (typeof cb === 'function') cb();
         }
 
-        // 仅返回当前激活页签的已选目标：一键清除只清理当前页签，避免误删另一页签的目标
+        // 仅返回当前激活页签的已选目标：清理勾选只清理当前页签，避免误删另一页签的目标
         function activePanelTargets() {
             return activePanel === 'agents' ? Array.from(selectedAgents) : Array.from(selectedProjects);
         }
 
         async function deleteSkillsFromAgents() {
             if (selectedSkills.size === 0) {
-                alert('请先选择要删除的插件');
+                alert('请先勾选要清理的插件');
                 return;
             }
             const targetNames = activePanelTargets();
@@ -3305,9 +3306,9 @@
 
             openConfirmModal(
                 '确认清理',
-                `仅清理当前「${panelLabel}」页签选中的 ${targetNames.length} 个目标（${selectedSkills.size} 个插件），另一页签的目标不会被清理。\n此操作会删除部署的符号链接，不影响源目录！`,
+                `仅清理左侧勾选的 ${selectedSkills.size} 个 skill，从当前「${panelLabel}」页签勾选的 ${targetNames.length} 个目标中移除，另一页签的目标不会被清理。\n此操作会删除部署的符号链接，不影响源目录！`,
                 performDeleteSkills,
-                '一键清理'
+                '清理勾选'
             );
         }
 
@@ -3342,6 +3343,59 @@
             } finally {
                 delBtn.classList.remove('loading');
                 delBtn.style.pointerEvents = '';
+                hideLoading();
+            }
+        }
+
+        // 「全部清除」：清空当前页签下全部目标的 skills 目录（不受左侧勾选影响）
+        async function clearAllSkillsFromTargets() {
+            const allTargets = activePanel === 'agents'
+                ? agents.map(a => a.name)
+                : projects.map(p => p.name);
+            if (allTargets.length === 0) {
+                alert(activePanel === 'agents'
+                    ? '「智能体skill目录」页签下没有可清除的目标'
+                    : '「项目skill目录」页签下没有可清除的目标');
+                return;
+            }
+            const panelLabel = activePanel === 'agents' ? '智能体skill目录' : '项目skill目录';
+
+            openConfirmModal(
+                '确认全部清除',
+                `将清空当前「${panelLabel}」页签下全部 ${allTargets.length} 个目标的 skills 目录中的所有内容（文件、子目录、符号链接），包括未勾选的目标，目录本身保留。\n此操作不可恢复，不影响源目录！`,
+                performClearAll,
+                '全部清除'
+            );
+        }
+
+        async function performClearAll() {
+            const clearBtn = document.getElementById('clearAllBtn');
+            clearBtn.classList.add('loading');
+            clearBtn.style.pointerEvents = 'none';
+            const allTargets = activePanel === 'agents'
+                ? agents.map(a => a.name)
+                : projects.map(p => p.name);
+            showLoading(`正在清空 ${allTargets.length} 个目标的 skills 目录...`);
+
+            try {
+                addLog(`开始清空 ${allTargets.length} 个目标的 skills 目录...`, 'info');
+
+                const result = await pywebview.api.clear_all_from_targets(allTargets);
+
+                addLog(result.message, result.success ? 'success' : 'error', true);
+                (result.details || []).forEach(d => {
+                    let t = 'info';
+                    if (d.startsWith('✓')) t = 'success';
+                    else if (d.startsWith('✗')) t = 'error';
+                    addLog(d, t, true);
+                });
+                showToast(result.message, result.success ? 'success' : 'error');
+            } catch (error) {
+                addLog(`全部清除失败: ${error.message}`, 'error');
+                showToast(`全部清除失败: ${error.message}`, 'error');
+            } finally {
+                clearBtn.classList.remove('loading');
+                clearBtn.style.pointerEvents = '';
                 hideLoading();
             }
         }

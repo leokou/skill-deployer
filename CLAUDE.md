@@ -43,6 +43,7 @@ skill-deployer/
   - `_force_rmtree()`/`_lexists()`：强制删除与「名称是否被占用」判定——符号链接（含悬空）unlink、普通文件 unlink、真实目录清只读后 rmtree 并重试
   - `deploy_skills(skills, targets, method)`：部署 Skills 到指定目标（智能体/项目）；`method="symlink"` 创建符号链接（`os.symlink`），`method="copy"` 完整复制；目标名去重保序，跳过的目标不计入总数
   - `delete_skills_from_agents()`：删除已部署的 Skills（符号链接仅删链接本身，复制副本整目录删除）
+  - `clear_all_from_targets()`：「全部清除」——按当前页签传入全部目标名，清空其 skills 部署目录下所有内容（保留目录本身）；源目录或部署目录包含源目录时跳过，`_clear_dir_contents`（先收集再删）/`_path_within`（含相等、大小写不敏感）辅助
   - 标签：`set_skill_tags(skills, tags)` 覆盖式设置（空标签移除记录）；`rename_tag(old, new)` 全局重命名；`delete_tag(tag)` 全局删除；`get_skills_and_agents()` 返回 `skill_tags`（skill 干净名 → 标签列表），存 `~/.skill-deployer/skill_tags.json`；删除/重命名 skill 时同步标签
   - 内置智能体：`update_builtin_agent(old, new, path)` 覆盖编辑（显示名/路径存 config 的 `builtin_agent_overrides`，key 为 AGENTS 原始名）；`remove_builtin_agent(name)` 隐藏（`hidden_builtin_agents`）；`restore_builtin_agent(name)` 恢复；`get_skills_and_agents()` 返回 `hidden_builtin_agents`（显示名列表）；`_builtin_raw_name()` 做显示名→原始名映射，`_scan_agents/_resolve_target/move_entry/add|update_custom_agent` 均已适配覆盖名
   - `_deploy_symlink()`：创建指向源目录的目录符号链接；Windows 无权限（WinError 1314）时给出开发者模式指引
@@ -61,7 +62,7 @@ skill-deployer/
 
 - 单文件 HTML 应用，包含所有 CSS 和 JavaScript
 - 通过 `pywebview.api.*` 调用 Python 后端
-- 交互行为：右侧为「智能体skill目录」「项目skill目录」双页签，工具条按钮顺序为**「全选 / 取消 / 反选 / 添加」**（添加在最右），均按当前页签操作；**首次加载默认全选**（所有 Skill 与左右两侧目标目录均勾选）；`loadData()` 仅首次全选，后续刷新保留用户勾选、只剔除已失效条目，不影响手动取消；页脚一键部署拆为「部署符号链接」「部署硬链接」两按钮（复制方式），**两者均只作用于当前激活页签中已勾选的目标**（复用 `activePanelTargets()`，与一键清理一致），点击后先弹确认框列出「页签 / skill 数 / 目标数 / 部署方式」再执行；页脚信息栏标注「当前页签目标 N 个 · 另一页签 M 个」；**部署/清理完成后左侧 skill 勾选与目标勾选一律保留**（不要清空，历史上 `performDeploy` 的 `finally` 里 clear 过，用户明确视为 bug：一次操作后常要换目标/换方式再部署）；结果仅弹单条概要 toast，明细进日志；日志区默认收起（点击「日志」表头展开，展开后约 6 行）；目标区目标过多时内部纵向滚动；窗口左上角标题为「SKILL一键部署」；无符号链接权限时显示黄色警告条并在日志区追加开发者模式提醒；左右面板之间可拖拽分隔条调整宽度（宽度记忆到 localStorage）；搜索框旁「标签 ▾」下拉多选筛选（任一命中），右键 skill（支持多选）打标签，标签管理弹窗支持重命名/删除；标签颜色由名称 hash 从 10 色板稳定取色；智能体右键菜单（新增/编辑/移动/移除/查看目录）对内置与自定义一视同仁——编辑内置弹窗带「自定义覆盖」提示，移除内置走隐藏+确认（设置 → 恢复内置智能体 找回）；`openConfirmModal(title, message, onConfirm, okText, danger)` 第 5 参控制确认按钮配色（默认红色=破坏性操作，部署传 false 用主色）
+- 交互行为：右侧为「智能体skill目录」「项目skill目录」双页签，工具条按钮顺序为**「全选 / 取消 / 反选 / 添加」**（添加在最右），均按当前页签操作；**首次加载默认全选**（所有 Skill 与左右两侧目标目录均勾选）；`loadData()` 仅首次全选，后续刷新保留用户勾选、只剔除已失效条目，不影响手动取消；页脚一键部署拆为「部署符号链接」「部署硬链接」两按钮（复制方式），**两者均只作用于当前激活页签中已勾选的目标**（复用 `activePanelTargets()`，与清理勾选一致），点击后先弹确认框列出「页签 / skill 数 / 目标数 / 部署方式」再执行；页脚清理区为「清理勾选」（只清理左侧勾选 skill，从当前页签勾选目标移除）与「全部清除」（清空当前页签**全部**目标——含未勾选——的 skills 部署目录全部内容，保留目录本身，确认弹窗 danger 红色、明确提示不可恢复且不影响源目录）；页脚信息栏标注「当前页签目标 N 个 · 另一页签 M 个」；**部署/清理完成后左侧 skill 勾选与目标勾选一律保留**（不要清空，历史上 `performDeploy` 的 `finally` 里 clear 过，用户明确视为 bug：一次操作后常要换目标/换方式再部署）；结果仅弹单条概要 toast，明细进日志；日志区默认收起（点击「日志」表头展开，展开后约 6 行）；目标区目标过多时内部纵向滚动；窗口左上角标题为「SKILL一键部署」；无符号链接权限时显示黄色警告条并在日志区追加开发者模式提醒；左右面板之间可拖拽分隔条调整宽度（宽度记忆到 localStorage）；搜索框旁「标签 ▾」下拉多选筛选（任一命中），右键 skill（支持多选）打标签，标签管理弹窗支持重命名/删除；标签颜色由名称 hash 从 10 色板稳定取色；智能体右键菜单（新增/编辑/移动/移除/查看目录）对内置与自定义一视同仁——编辑内置弹窗带「自定义覆盖」提示，移除内置走隐藏+确认（设置 → 恢复内置智能体 找回）；`openConfirmModal(title, message, onConfirm, okText, danger)` 第 5 参控制确认按钮配色（默认红色=破坏性操作，部署传 false 用主色）
 
 ## 打包配置
 

@@ -22,8 +22,8 @@
 - **自动扫描**：读取中央 Skill 库（母体）下的所有 Skills，左侧面板集中管理
 - **Auto-scan**: Reads all Skills from the central Skill Library ("source"), managed centrally in the left panel.
 
-- **双页签目标**：右侧「智能体 skill 目录」与「项目 skill 目录」两个页签切换；页脚操作按钮顺序为「全选 / 取消 / 反选 / 添加」，均按当前激活页签操作。**目标默认不勾选**，部署 / 清理只作用于当前页签中已勾选的目标
-- **Dual-tab targets**: Switch between the "Agent skills" and "Project skills" tabs; the footer actions are ordered "Select All / Deselect / Invert / Add" and apply to the currently active tab. **Targets are unchecked by default** — deploy / cleanup only affects the targets checked in the active tab.
+- **双页签目标**：右侧「智能体 skill 目录」与「项目 skill 目录」两个页签切换；页脚操作按钮顺序为「全选 / 取消 / 反选 / 添加」，均按当前激活页签操作。**目标默认不勾选**，部署与「清理勾选」只作用于当前页签中已勾选的目标；「全部清除」作用于当前页签下全部目标
+- **Dual-tab targets**: Switch between the "Agent skills" and "Project skills" tabs; the footer actions are ordered "Select All / Deselect / Invert / Add" and apply to the currently active tab. **Targets are unchecked by default** — deploy and "Cleanup Selected" only affect the targets checked in the active tab; "Clear All" applies to every target in the active tab.
 
 - **勾选不会被清空 / Selection is never wiped**: 部署、清理完成后，左侧 skill 勾选与右侧目标勾选都**原样保留**，方便换目标或换方式连续操作，无需重选。
 - **Selection is never wiped**: after deploying or cleaning up, both the skill checkboxes and the target checkboxes are kept as-is, so you can switch targets or methods and deploy again without re-selecting.
@@ -37,7 +37,8 @@
   - **部署硬链接（完整复制）**：生成独立副本，源目录删除不影响已部署内容；替换旧目标时兼容悬空链接（源 skill 删除 / 改名后残留的链接会被正确清除）
   - **Deploy as Copy**: Creates an independent copy — deleting the source does not affect deployed content; replacing an existing target also handles dangling links (left over after a source skill is deleted / renamed).
 
-- **一键清理 / One-click cleanup**: 删除已部署内容，兼容两种部署方式（链接仅 unlink、副本整目录删除）。Removes deployed content and supports both modes (links are unlinked, copies are removed entirely).
+- **清理勾选 / Cleanup selected**: 只清理左侧**勾选**的 skill，从当前页签勾选的目标中移除，兼容两种部署方式（链接仅 unlink、副本整目录删除）。Removes only the checked skills from the targets checked in the active tab; supports both modes (links are unlinked, copies are removed entirely).
+- **全部清除 / Clear all**: 清空当前页签**全部**目标（含未勾选）的 skills 目录中的所有内容（文件 / 子目录 / 符号链接），保留目录本身、不影响源目录；执行前有红色确认弹窗明确提示范围。Empties the skills directory of every target in the active tab (including unchecked ones) — files, subdirectories and links are removed, the directory itself is kept, and the source library is never touched; a red confirmation dialog spells out the scope beforehand.
 
 - **Skill 标签系统 / Tag system**:
   - 右键 skill（支持多选）打标签，一个 skill 可有多个标签，标签自动分配柔和配色

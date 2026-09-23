@@ -1123,6 +1123,22 @@ class SkillDeployerAPI:
                 time.sleep(0.3)
         raise last_exc
 
+    def _clear_dir_contents(self, path: Path):
+        """清空目录内的全部内容（文件/子目录/符号链接），保留目录本身。"""
+        # 先收集再删除：Windows 上遍历中删除目录项可能报错
+        items = list(path.iterdir())
+        for item in items:
+            self._force_rmtree(item)
+
+    @staticmethod
+    def _path_within(child: Path, parent: Path) -> bool:
+        """child 是否位于 parent 之内（含相等；Windows 下大小写不敏感）"""
+        try:
+            child.relative_to(parent)
+            return True
+        except ValueError:
+            return False
+
     def _resolve_target(self, name: str) -> Optional[Dict[str, Any]]:
         """按名称解析部署目标：内置智能体（含覆盖名）→ 自定义智能体 → 项目目录"""
         raw = self._builtin_raw_name(name)
@@ -1378,6 +1394,59 @@ class SkillDeployerAPI:
             message = f"✓ 清理完成：{success_count}/{total} 全部成功"
         else:
             message = f"✗ 清理完成：{success_count}/{total} 成功，{fail_count} 失败（详见日志）"
+
+        return {
+            "success": fail_count == 0,
+            "message": message,
+            "details": results
+        }
+
+    def clear_all_from_targets(self, target_names: List[str]) -> Dict[str, Any]:
+        """「全部清除」：清空指定目标（智能体/项目）skills 部署目录下的全部内容。
+
+        按当前页签传入全部目标名，不受左侧 skill 勾选影响；对每个目标只清空其
+        实际部署目录（deploy_path）下的所有文件/子目录/符号链接，保留目录本身。
+        源目录（母体）绝不清空——目标本身是源目录、或部署目录是源目录或其祖先时跳过。
+        """
+        results = []
+        success_count = 0
+        fail_count = 0
+        total = len(target_names)
+
+        source_resolved = self.claude_skills_path.resolve()
+
+        for target_name in target_names:
+            target_agent = self._resolve_target(target_name)
+            if not target_agent:
+                results.append(f"✗ 未找到目标: {target_name}")
+                fail_count += 1
+                continue
+
+            agent_path = Path(os.path.expanduser(target_agent["path"])).resolve()
+            deploy_path = self._agent_deploy_dir(agent_path).resolve()
+
+            # 源目录保护：目标本身是源目录，或部署目录是源目录/源目录的祖先，绝不清空
+            if agent_path == source_resolved or deploy_path == source_resolved \
+                    or self._path_within(source_resolved, deploy_path):
+                results.append(f"⚠ {target_name} 是源目录或其包含源目录，跳过")
+                continue
+
+            if not deploy_path.exists():
+                results.append(f"• {target_name} 的 skills 目录不存在，跳过")
+                continue
+
+            try:
+                self._clear_dir_contents(deploy_path)
+                results.append(f"✓ 已清空 {target_name} 的 skills 目录")
+                success_count += 1
+            except Exception as e:
+                results.append(f"✗ 清空 {target_name} 失败: {str(e)}")
+                fail_count += 1
+
+        if fail_count == 0:
+            message = f"✓ 全部清除完成：{success_count}/{total} 个目标已清空"
+        else:
+            message = f"✗ 全部清除完成：{success_count}/{total} 成功，{fail_count} 失败（详见日志）"
 
         return {
             "success": fail_count == 0,
