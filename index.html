@@ -1,0 +1,3805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill Deployer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #171717;
+            --secondary: #404040;
+            --cta: #0066CC;
+            --cta-hover: #0052A3;
+            --bg: #FFFFFF;
+            --bg-secondary: #F5F5F5;
+            --text: #171717;
+            --text-muted: #666666;
+            --border: #E5E5E5;
+            --success: #22C55E;
+            --error: #EF4444;
+            --selected-bg: #EFF6FF;
+            --warn-bg: #FFF8E1;
+            --warn-text: #7A5B0E;
+            --text-faint: #A3A3A3;
+            --tag-text: #374151;
+        }
+
+        body {
+            font-family: 'Fira Sans', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 32px;
+            height: 32px;
+            background: var(--cta);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--primary);
+        }
+
+        .title {
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Main Content */
+        .main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar - Skills */
+        .sidebar {
+            width: 370px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        /* Splitter - 左右面板分隔条（可拖拽调整宽度） */
+        .splitter {
+            width: 5px;
+            flex-shrink: 0;
+            cursor: col-resize;
+            background: var(--border);
+            transition: background 0.2s;
+            position: relative;
+            z-index: 10;
+        }
+
+        .splitter:hover,
+        .splitter.active {
+            background: var(--cta);
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-title h2 {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-family: 'Fira Sans', sans-serif;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 4px;
+            margin-top: 12px;
+        }
+
+        .filter-tab {
+            flex: 1;
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        .filter-tab:hover {
+            background: var(--bg-secondary);
+        }
+
+        .filter-tab.active {
+            background: var(--primary);
+            color: var(--bg);
+            border-color: var(--primary);
+        }
+
+        /* 标签筛选下拉 */
+        .tag-filter {
+            position: relative;
+            margin-left: auto;
+        }
+
+        .tag-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .tag-filter-btn:hover,
+        .tag-filter-btn.active {
+            border-color: var(--cta);
+            color: var(--cta);
+        }
+
+        .tag-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 4px);
+            width: 220px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            z-index: 200;
+        }
+
+        .tag-dropdown.active {
+            display: block;
+        }
+
+        .tag-dropdown-list {
+            max-height: 666px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+
+        .tag-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .tag-option:hover {
+            background: var(--bg-secondary);
+        }
+
+        .tag-option input {
+            accent-color: var(--cta);
+            margin: 0;
+        }
+
+        .tag-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .tag-dropdown-footer {
+            display: flex;
+            gap: 8px;
+            padding: 8px;
+            border-top: 1px solid var(--border);
+            justify-content: flex-end;
+        }
+
+        /* skill 标签徽章 */
+        .skill-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 3px;
+        }
+
+        .skill-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 6px;
+            font-size: 10px;
+            color: var(--tag-text);
+            border-radius: 8px;
+            line-height: 1.5;
+            max-width: 110px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 打标签弹窗 */
+        .tag-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+            min-height: 28px;
+            align-items: center;
+        }
+
+        .tag-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            font-size: 11px;
+            color: var(--tag-text);
+            border-radius: 10px;
+        }
+
+        .tag-chip button {
+            background: none;
+            border: none;
+            color: var(--tag-text);
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 1;
+            padding: 0;
+        }
+
+        /* 标签管理弹窗 */
+        .tag-manage-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 4px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+        }
+
+        .tag-manage-name {
+            font-weight: 500;
+        }
+
+        .tag-manage-count {
+            color: var(--text-muted);
+            font-size: 11px;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .tag-manage-actions {
+            display: flex;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        /* Panel Tabs（右侧：智能体skill目录 / 项目skill目录） */
+        .panel-tabs {
+            display: flex;
+            gap: 4px;
+        }
+
+        .panel-tab {
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-family: 'Fira Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        .panel-tab:hover {
+            background: var(--bg-secondary);
+        }
+
+        .panel-tab.active {
+            background: var(--primary);
+            color: var(--bg);
+            border-color: var(--primary);
+        }
+
+        /* Symlink 权限警告条 */
+        .symlink-warning {
+            padding: 10px 24px;
+            background: var(--warn-bg);
+            border-bottom: 1px solid var(--border);
+            color: var(--warn-text);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* Move Skill Modal - 目标列表 */
+        .move-target-list {
+            max-height: 320px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            margin-top: 4px;
+        }
+
+        .move-target-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .move-target-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .move-target-item.selected {
+            background: var(--selected-bg);
+            border-left: 3px solid var(--cta);
+        }
+
+        .move-target-radio {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .move-target-item.selected .move-target-radio {
+            border-color: var(--cta);
+        }
+
+        .move-target-radio::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--cta);
+            opacity: 0;
+        }
+
+        .move-target-item.selected .move-target-radio::after {
+            opacity: 1;
+        }
+
+        /* Skills List */
+        .skills-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .skill-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+            animation: fadeIn 0.2s ease;
+            min-height: 48px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .skill-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .skill-item:focus {
+            outline: 2px solid var(--cta);
+            outline-offset: -2px;
+        }
+
+        .skill-item.selected {
+            background: var(--selected-bg);
+            border-left: 3px solid var(--cta);
+        }
+
+        .skill-checkbox {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--border);
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .skill-item.selected .skill-checkbox {
+            background: var(--cta);
+            border-color: var(--cta);
+        }
+
+        .skill-checkbox svg {
+            width: 10px;
+            height: 10px;
+            stroke: var(--primary);
+            opacity: 0;
+        }
+
+        .skill-item.selected .skill-checkbox svg {
+            opacity: 1;
+            stroke: #fff;
+        }
+
+        .skill-star {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--border);
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .skill-star:hover {
+            color: var(--cta);
+            transform: scale(1.1);
+        }
+
+        .skill-star:focus {
+            outline: 2px solid var(--cta);
+            outline-offset: 2px;
+        }
+
+        .skill-star.favorited {
+            color: var(--cta);
+        }
+
+        .skill-star svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .skill-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .skill-name {
+            font-family: 'Fira Code', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .skill-view-btn {
+            padding: 4px 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-size: 11px;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+            position: relative;
+        }
+
+        .skill-view-btn:hover {
+            background: var(--primary);
+            color: var(--bg);
+            border-color: var(--primary);
+        }
+
+        .tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 4px 8px;
+            background: var(--primary);
+            color: var(--bg);
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            margin-bottom: 4px;
+        }
+
+        .skill-view-btn:hover .tooltip {
+            opacity: 1;
+        }
+
+        /* Content - Agents */
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .content-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .content-title h2 {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        .agent-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .agents-grid {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 16px 24px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            align-content: start;
+        }
+
+        .agent-card {
+            border: 1px solid var(--border);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+            animation: fadeIn 0.2s ease;
+            min-height: 48px;
+        }
+
+        .agent-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .agent-card:focus {
+            outline: 2px solid var(--cta);
+            outline-offset: -2px;
+        }
+
+        .agent-card.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .agent-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .agent-icon svg {
+            width: 20px;
+            height: 20px;
+            stroke: var(--primary);
+        }
+
+        .agent-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .agent-name {
+            font-family: 'Fira Code', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .agent-path {
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .agent-status {
+            font-size: 10px;
+            margin-top: 4px;
+        }
+
+        .agent-status.installed {
+            color: var(--success);
+        }
+
+        .agent-status.not-found {
+            color: var(--error);
+        }
+
+        .agent-actions-right {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .agent-checkbox {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .agent-checkbox.checked {
+            background: var(--cta);
+            border-color: var(--cta);
+        }
+
+        .agent-checkbox svg {
+            width: 10px;
+            height: 10px;
+            stroke: var(--primary);
+            opacity: 0;
+        }
+
+        .agent-checkbox.checked svg {
+            opacity: 1;
+            stroke: #fff;
+        }
+
+        .agent-folder-btn {
+            width: 28px;
+            height: 28px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        .agent-folder-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .agent-folder-btn:hover svg {
+            stroke: var(--bg);
+        }
+
+        .agent-folder-btn svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--primary);
+        }
+
+        /* Footer */
+        .footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .footer-info {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .footer-info span {
+            color: var(--cta);
+            font-weight: 600;
+        }
+
+        .footer-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-family: 'Fira Sans', sans-serif;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+            min-height: 44px;
+        }
+
+        .btn:hover {
+            background: var(--bg-secondary);
+        }
+
+        .btn:focus {
+            outline: 2px solid var(--cta);
+            outline-offset: 2px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--cta);
+            border-color: var(--cta);
+            color: var(--bg);
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary:hover {
+            background: var(--cta-hover);
+            border-color: var(--cta-hover);
+        }
+
+        .btn-primary.loading {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .btn-primary.loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 16px;
+            height: 16px;
+            margin: -8px 0 0 -8px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-top-color: rgba(255, 255, 255, 1);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 11px;
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-icon svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .btn-danger {
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .btn-danger:hover {
+            background: var(--error);
+            border-color: var(--error);
+            color: var(--bg);
+        }
+
+        .btn.loading svg {
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            gap: 12px;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border);
+            border-top-color: var(--cta);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loading-text {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: 'Fira Sans', sans-serif;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 12px 16px;
+            background: var(--primary);
+            color: var(--bg);
+            font-size: 12px;
+            font-family: 'Fira Sans', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: toastSlideIn 0.3s ease;
+            max-width: 320px;
+        }
+
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes toastSlideOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(100%); }
+        }
+
+        .toast.success {
+            border-left: 3px solid var(--success);
+        }
+
+        .toast.error {
+            border-left: 3px solid var(--error);
+        }
+
+        .toast.info {
+            border-left: 3px solid var(--cta);
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            margin-left: auto;
+        }
+
+        /* Log */
+        .log-section {
+            border-top: 1px solid var(--border);
+        }
+
+        .log-section.collapsed .log-content {
+            display: none;
+        }
+
+        .log-section .chevron {
+            transition: transform 0.2s ease;
+        }
+
+        .log-section.collapsed .chevron {
+            transform: rotate(-90deg);
+        }
+
+        .log-header {
+            padding: 8px 24px;
+            background: var(--bg-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .log-header h3 {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        .log-content {
+            height: 120px;
+            line-height: 20px;
+            overflow-y: auto;
+            padding: 12px 24px;
+            background: var(--primary);
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            color: var(--text-faint);
+        }
+
+        .log-entry {
+            margin-bottom: 4px;
+        }
+
+        .log-entry.success {
+            color: var(--success);
+        }
+
+        .log-entry.error {
+            color: var(--error);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            animation: overlayFadeIn 0.2s ease;
+        }
+
+        @keyframes overlayFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg);
+            width: 700px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            animation: modalSlideIn 0.2s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            width: 24px;
+            height: 24px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        .modal-close:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .modal-close:hover svg {
+            stroke: var(--bg);
+        }
+
+        .modal-close svg {
+            width: 12px;
+            height: 12px;
+            stroke: var(--primary);
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        /* 打标签弹窗：弹窗高度=80vh 跟随窗口变长（大窗口自动变高），min-height 520px 兜底小窗口；
+           勾选框列表 flex:1 弹性填充，同步跟随窗口变长（2026-09-24） */
+        #tagModal .modal {
+            height: 80vh;
+            min-height: 520px;
+        }
+
+        #tagModal .modal-body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-body pre {
+            font-family: 'Fira Code', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* Context Menu */
+        .context-menu {
+            display: none;
+            position: fixed;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            z-index: 2000;
+            min-width: 180px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            animation: menuFadeIn 0.15s ease;
+        }
+
+        @keyframes menuFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .context-menu.active {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 10px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .context-menu-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .context-menu-item svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .context-menu-danger {
+            color: var(--error);
+        }
+
+        .context-menu-danger:hover {
+            background: var(--error);
+            color: var(--bg);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--border);
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* Skill Description Tooltip */
+        .skill-name {
+            position: relative;
+        }
+
+        .skill-name::after {
+            content: attr(title);
+            position: absolute;
+            bottom: 100%;
+            left: 0;
+            padding: 8px 12px;
+            background: var(--primary);
+            color: var(--bg);
+            font-size: 11px;
+            font-family: 'Fira Sans', sans-serif;
+            max-width: 280px;
+            white-space: normal;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 100;
+        }
+
+        .skill-item:hover .skill-name::after {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </div>
+                <span class="title">SKILL一键部署</span>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-sm" onclick="openSettings()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:4px">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                    </svg>
+                    设置
+                </button>
+                <button class="btn btn-sm" onclick="refreshData()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:4px">
+                        <path d="M23 4v6h-6M1 20v-6h6"/>
+                        <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+                    </svg>
+                    刷新
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main">
+            <!-- Sidebar - Skills -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <div class="sidebar-title">
+                        <h2>Skills</h2>
+                        <div style="display: flex; gap: 4px;">
+                            <button class="btn btn-sm" onclick="selectAllSkills()">全选</button>
+                            <button class="btn btn-sm" onclick="invertSkills()">反选</button>
+                            <button class="btn btn-sm" onclick="deselectAllSkills()">取消</button>
+                            <button class="btn btn-sm btn-icon" onclick="openClaudeSkillsFolder()" title="打开源目录">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <input type="text" class="search-input" id="searchBox" placeholder="搜索 skill 名称..." oninput="filterSkills()">
+                    <div class="filter-tabs">
+                        <button class="filter-tab active" data-filter="all" onclick="setFilter('all')">全部</button>
+                        <button class="filter-tab" data-filter="favorites" onclick="setFilter('favorites')">收藏</button>
+                        <div class="tag-filter" id="tagFilter">
+                            <button class="tag-filter-btn" id="tagFilterBtn" onclick="toggleTagDropdown(event)">标签 ▾</button>
+                            <div class="tag-dropdown" id="tagDropdown">
+                                <div class="tag-dropdown-list" id="tagDropdownList"></div>
+                                <div class="tag-dropdown-footer">
+                                    <button class="btn btn-sm" onclick="applyTagDropdownInverse(event)" title="勾选标签后点击，仅显示不含这些标签的 skill">反查</button>
+
+                                    <button class="btn btn-sm" onclick="clearTagFilter(event)">清除</button>
+                                    <button class="btn btn-sm" onclick="openTagManageModal(event)">管理标签</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="skillsList" class="skills-list"></div>
+            </aside>
+
+            <!-- Splitter - 拖拽调整面板宽度 -->
+            <div class="splitter" id="splitter" title="拖拽调整面板宽度"></div>
+
+            <!-- Content - 智能体skill目录 / 项目skill目录 -->
+            <section class="content">
+                <div id="symlinkWarning" class="symlink-warning" style="display: none;">
+                    ⚠ 当前环境无法创建符号链接（需要管理员权限或开启 Windows 开发者模式）。
+                    请开启：设置 → 隐私和安全性 → 开发者选项 → 「开发人员模式」，然后重启本工具，否则一键部署会失败。
+                </div>
+                <div class="content-header">
+                    <div class="panel-tabs">
+                        <button class="panel-tab active" data-panel="agents" onclick="switchPanel('agents')">智能体skill目录</button>
+                        <button class="panel-tab" data-panel="projects" onclick="switchPanel('projects')">项目skill目录</button>
+                    </div>
+                    <div class="agent-actions">
+                        <button class="btn btn-sm" onclick="selectAllCurrent()">全选</button>
+                        <button class="btn btn-sm" onclick="deselectAllCurrent()">取消</button>
+                        <button class="btn btn-sm" onclick="invertCurrent()">反选</button>
+                        <button class="btn btn-sm" id="panelAddBtn" onclick="openAddTargetModal()">添加</button>
+                    </div>
+                </div>
+                <div id="agentsPanel" class="agents-grid"></div>
+                <div id="projectsPanel" class="agents-grid" style="display: none;"></div>
+            </section>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-info" id="footerInfo">已选择 0 个 skill · 0 个智能体 · 0 个项目</div>
+            <div class="footer-actions">
+                <button class="btn btn-danger" id="deleteBtn" onclick="deleteSkillsFromAgents()">清理勾选</button>
+                <button class="btn btn-danger" id="clearAllBtn" onclick="clearAllSkillsFromTargets()">全部清除</button>
+                <button class="btn btn-primary" onclick="deploySkills('symlink', this)">部署符号链接</button>
+                <button class="btn btn-primary" onclick="deploySkills('copy', this)">部署硬链接</button>
+            </div>
+        </footer>
+
+        <!-- Log -->
+        <div class="log-section collapsed" id="logSection">
+            <div class="log-header" onclick="toggleLog()">
+                <h3>日志</h3>
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px">
+                    <path d="M6 9l6 6 6-6"/>
+                </svg>
+            </div>
+            <div id="logArea" class="log-content">
+                <div class="log-entry">等待操作...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">加载中...</div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- README Modal -->
+    <div id="readmeModal" class="modal-overlay">
+        <div class="modal" style="width: 766px; max-height: calc(80vh + 66px);">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">README</div>
+                <button class="modal-close" onclick="closeModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <pre id="modalContent"></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Note Modal（与查看窗口同尺寸，默认 30 行输入） -->
+    <div id="noteModal" class="modal-overlay">
+        <div class="modal" style="width: 766px; max-height: calc(80vh + 66px);">
+            <div class="modal-header">
+                <div class="modal-title" id="noteModalTitle">备注</div>
+                <button class="modal-close" onclick="closeNoteModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column; padding: 20px;">
+                <textarea id="noteTextarea" rows="30" placeholder="输入备注信息..." style="flex: 1; width: 100%; box-sizing: border-box; font-family: 'Fira Code', monospace; font-size: 12px; line-height: 1.6; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 12px;"></textarea>
+                <p id="noteSkillName" style="font-size: 11px; color: var(--text-muted); margin: 10px 0 0 0; font-family: 'Fira Code', monospace;"></p>
+            </div>
+            <div class="modal-header" style="border-top: 1px solid var(--border); border-bottom: none; justify-content: flex-end;">
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn" onclick="closeNoteModal()">取消</button>
+                    <button class="btn btn-primary" onclick="saveNote()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal" style="width: 500px;">
+            <div class="modal-header">
+                <div class="modal-title">设置</div>
+                <button class="modal-close" onclick="closeSettingsModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);">
+                        Skills 源目录路径
+                    </label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="skillsPathInput" class="search-input" 
+                               style="flex: 1; margin-bottom: 0;"
+                               placeholder="例如: C:\Users\leokou\.claude\skills">
+                        <button class="btn" onclick="selectFolder()" style="white-space: nowrap;">
+                            选择文件夹
+                        </button>
+                    </div>
+                    <p style="font-size: 11px; color: var(--text-muted); margin: 8px 0 0 0;">
+                        设置后将从该目录读取所有 skills
+                    </p>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);">
+                        数据备份
+                    </label>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn" onclick="backupSettings()" style="flex: 1;">备份设置数据</button>
+                        <button class="btn" onclick="restoreSettings()" style="flex: 1;">导入恢复</button>
+                    </div>
+                    <p style="font-size: 11px; color: var(--text-muted); margin: 8px 0 0 0;">
+                        备份全部设置数据（标签、收藏、自定义 Agent、项目目录、备注、配置等）为 JSON 文件，可随时导入恢复。
+                    </p>
+                </div>
+                <div id="hiddenBuiltinSection" style="margin-bottom: 20px; display: none;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);">
+                        恢复内置智能体
+                    </label>
+                    <div id="hiddenBuiltinList" style="border: 1px solid var(--border); padding: 4px 8px; max-height: 180px; overflow-y: auto;"></div>
+                    <p style="font-size: 11px; color: var(--text-muted); margin: 8px 0 0 0;">
+                        以下内置智能体已被移除（隐藏），可在此一键恢复显示。
+                    </p>
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                    <button class="btn" onclick="closeSettingsModal()">取消</button>
+                    <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Target Modal (统一弹窗) -->
+    <div id="addTargetModal" class="modal-overlay">
+        <div class="modal" style="width: 500px;">
+            <div class="modal-header">
+                <div class="modal-title" id="addTargetModalTitle">添加</div>
+                <button class="modal-close" onclick="closeAddTargetModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- 类型单选 -->
+                <div style="margin-bottom: 20px;" id="targetTypeRow">
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);">
+                        类型
+                    </label>
+                    <div style="display: flex; gap: 24px;">
+                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <input type="radio" name="targetType" value="agent" checked
+                                   onchange="onTargetTypeChange()">
+                            <span style="font-size: 13px;">Agent</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <input type="radio" name="targetType" value="project"
+                                   onchange="onTargetTypeChange()">
+                            <span style="font-size: 13px;">项目</span>
+                        </label>
+                    </div>
+                </div>
+                <!-- 名称 -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);"
+                           id="targetNameLabel">
+                        名称
+                    </label>
+                    <input type="text" id="targetNameInput" class="search-input"
+                           placeholder="例如: My Agent">
+                </div>
+                <!-- 路径 -->
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);">
+                        目录路径
+                    </label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="targetPathInput" class="search-input"
+                               style="flex: 1; margin-bottom: 0;"
+                               placeholder="例如: C:\Users\leokou\myagent">
+                        <button class="btn" id="selectTargetFolderBtn" onclick="selectTargetFolder()" style="white-space: nowrap;">
+                            选择文件夹
+                        </button>
+                    </div>
+                    <p style="font-size: 11px; color: var(--text-muted); margin: 8px 0 0 0;"
+                       id="targetPathHint">
+                        路径若以 skills 结尾则直接作为部署目录，否则自动在其下创建 skills 子文件夹
+                    </p>
+                </div>
+                <!-- 内置覆盖提示 -->
+                <div id="targetBuiltinHint" style="display: none; font-size: 11px; color: var(--text-muted); margin-bottom: 16px;">
+                    内置智能体的编辑将保存为自定义覆盖（仅影响本工具中的显示与部署路径，不修改任何文件）。
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                    <button class="btn" onclick="closeAddTargetModal()">取消</button>
+                    <button class="btn btn-primary" id="saveTargetBtn" onclick="saveTarget()">添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal" style="width: 420px;">
+            <div class="modal-header">
+                <div class="modal-title" id="confirmTitle">确认操作</div>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage" style="font-size: 13px; line-height: 1.6; color: var(--text); white-space: pre-wrap; margin: 0;"></p>
+                <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px;">
+                    <button class="btn" onclick="closeConfirmModal()">取消</button>
+                    <button class="btn btn-danger" id="confirmOkBtn" onclick="confirmModalOk()">清理勾选</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Modal -->
+    <div id="renameModal" class="modal-overlay">
+        <div class="modal" style="width: 420px;">
+            <div class="modal-header">
+                <div class="modal-title">重命名插件</div>
+            </div>
+            <div class="modal-body">
+                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);">
+                    新名称
+                </label>
+                <input type="text" id="renameInput" class="search-input" placeholder="输入新的插件名称">
+                <p style="font-size: 11px; color: var(--text-muted); margin: 8px 0 0 0;">
+                    将直接重命名插件文件夹，并同步更新收藏记录。
+                </p>
+                <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn" onclick="closeRenameModal()">取消</button>
+                    <button class="btn btn-primary" onclick="confirmRename()">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tag Modal -->
+    <div id="tagModal" class="modal-overlay">
+        <div class="modal" style="width: 888px;">
+            <div class="modal-header">
+                <div class="modal-title" id="tagModalTitle">打标签</div>
+            </div>
+            <div class="modal-body">
+                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);">
+                    已选标签（一个 skill 可有多个标签）
+                </label>
+                <div class="tag-chips" id="tagModalChips"></div>
+                <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+                    <input type="text" id="tagInput" class="search-input" placeholder="输入新标签，回车添加">
+                    <button class="btn" onclick="addTagFromInput()">添加</button>
+                </div>
+                <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--text);">
+                    已有标签（点击勾选）
+                </label>
+                <div id="tagModalList" style="flex: 1; min-height: 0; overflow-y: auto; border: 1px solid var(--border); padding: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; align-content: start;"></div>
+                <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn" onclick="closeTagModal()">取消</button>
+                    <button class="btn" onclick="clearTagModalSelection()">清除</button>
+                    <button class="btn btn-primary" onclick="confirmTagModal()">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tag Manage Modal -->
+    <div id="tagManageModal" class="modal-overlay">
+        <div class="modal" style="width: 500px;">
+            <div class="modal-header">
+                <div class="modal-title">标签管理</div>
+                <button class="modal-close" onclick="closeTagManageModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px 0;">
+                    共 <span id="tagManageCount">0</span> 个标签。重命名会同步到所有 skill，删除会从所有 skill 移除。
+                </p>
+                <div id="tagManageList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Move Skill Modal -->
+    <div id="moveSkillModal" class="modal-overlay">
+        <div class="modal" style="width: 560px;">
+            <div class="modal-header">
+                <div class="modal-title">移动 skill</div>
+                <button class="modal-close" onclick="closeMoveSkillModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="moveSkillName" style="font-size: 12px; color: var(--text-muted); margin: 0 0 16px 0; font-family: 'Fira Code', monospace;"></p>
+                <div class="panel-tabs" style="margin-bottom: 12px;">
+                    <button class="panel-tab active" data-panel="agents" onclick="switchMoveTab('agents')">智能体skill目录</button>
+                    <button class="panel-tab" data-panel="projects" onclick="switchMoveTab('projects')">项目skill目录</button>
+                </div>
+                <div id="moveTargetList" class="move-target-list"></div>
+                <p style="font-size: 11px; color: var(--text-muted); margin: 8px 0 0 0;">
+                    移动会把该 skill 从源目录剪切到所选目标目录；目标已存在同名时拒绝移动。
+                </p>
+            </div>
+            <div class="modal-header" style="border-top: 1px solid var(--border); border-bottom: none; justify-content: flex-end;">
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn" onclick="closeMoveSkillModal()">取消</button>
+                    <button class="btn btn-primary" onclick="confirmMoveSkill()">移动</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Move Entry Modal（目录条目在智能体/项目列表间移动，仅重新归类） -->
+    <div id="moveEntryModal" class="modal-overlay">
+        <div class="modal" style="width: 460px;">
+            <div class="modal-header">
+                <div class="modal-title">移动目录</div>
+                <button class="modal-close" onclick="closeMoveEntryModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="moveEntryInfo" style="font-size: 12px; color: var(--text-muted); margin: 0 0 16px 0; font-family: 'Fira Code', monospace;"></p>
+                <div class="panel-tabs" style="margin-bottom: 12px;">
+                    <button class="panel-tab" data-panel="agents" onclick="switchMoveEntryTab('agents')">智能体skill目录</button>
+                    <button class="panel-tab" data-panel="projects" onclick="switchMoveEntryTab('projects')">项目skill目录</button>
+                </div>
+                <p style="font-size: 11px; color: var(--text-muted); margin: 0;">
+                    选择目标列表后点「移动」，该目录条目将重新归类到所选列表（仅改归类，不动磁盘文件）。
+                </p>
+            </div>
+            <div class="modal-header" style="border-top: 1px solid var(--border); border-bottom: none; justify-content: flex-end;">
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn" onclick="closeMoveEntryModal()">取消</button>
+                    <button class="btn btn-primary" onclick="confirmMoveEntry()">移动</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="contextMenu" class="context-menu">
+        <div class="context-menu-item" onclick="toggleFavorite()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+            收藏/取消收藏
+        </div>
+        <div class="context-menu-item" onclick="openTagModalFromContext()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.83z"/>
+                <line x1="7" y1="7" x2="7.01" y2="7"/>
+            </svg>
+            打标签
+        </div>
+        <div class="context-menu-item" onclick="showReadmeFromContext()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+            </svg>
+            查看 README
+        </div>
+        <div class="context-menu-item" onclick="openNoteModalFromContext()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>
+            </svg>
+            备注
+        </div>
+        <div class="context-menu-item" onclick="openRenameModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>
+            </svg>
+            命名
+        </div>
+        <div class="context-menu-item" onclick="openMoveSkillModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/>
+                <path d="M12.5 10.5L16 14l-3.5 3.5M16 14H8"/>
+            </svg>
+            移动
+        </div>
+        <div class="context-menu-item" onclick="copyFolderName()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 9V5a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-4"/>
+                <rect x="3" y="9" width="12" height="12" rx="2"/>
+            </svg>
+            复制文件夹名称
+        </div>
+        <div class="context-menu-item" onclick="copyFullPath()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 9V5a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-4"/>
+                <rect x="3" y="9" width="12" height="12" rx="2"/>
+            </svg>
+            复制完整路径
+        </div>
+        <div class="context-menu-item context-menu-danger" onclick="deleteSkillFromSource()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                <line x1="10" y1="11" x2="10" y2="17"/>
+                <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>
+            删除
+        </div>
+    </div>
+
+    <!-- Agent Context Menu -->
+    <div id="agentContextMenu" class="context-menu">
+        <div class="context-menu-item" onclick="agentMenuAdd()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+            新增
+        </div>
+        <div class="context-menu-item" onclick="agentMenuEdit()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>
+            </svg>
+            编辑
+        </div>
+        <div class="context-menu-item" onclick="agentMenuMove()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 21V3M6 9l6-6 6 6"/>
+            </svg>
+            移动
+        </div>
+        <div class="context-menu-item" onclick="agentMenuRemove()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+            </svg>
+            移除
+        </div>
+        <div class="context-menu-item" onclick="agentMenuOpenFolder()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+            </svg>
+            查看目录
+        </div>
+    </div>
+
+    <!-- Project Context Menu -->
+    <div id="projectContextMenu" class="context-menu">
+        <div class="context-menu-item" onclick="projectMenuAdd()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+            新增
+        </div>
+        <div class="context-menu-item" onclick="projectMenuEdit()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>
+            </svg>
+            编辑
+        </div>
+        <div class="context-menu-item" onclick="projectMenuMove()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 21V3M6 9l6-6 6 6"/>
+            </svg>
+            移动
+        </div>
+        <div class="context-menu-item" onclick="projectMenuRemove()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+            </svg>
+            移除
+        </div>
+        <div class="context-menu-item" onclick="projectMenuOpenFolder()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+            </svg>
+            查看目录
+        </div>
+    </div>
+
+    <script>
+        let skills = [];
+        let agents = [];
+        let selectedSkills = new Set();
+        let currentVisibleSkills = [];   // 当前过滤后可见的 skill（打标签时限定作用范围）
+        let selectedAgents = new Set();
+        let favorites = new Set();
+        let currentFilter = 'all';
+        let skillMap = {};
+        let contextMenuTarget = null;
+        let contextMenuAgentIndex = null;
+let editingTargetName = null;
+let editingTargetType = 'agent';  // 'agent' | 'builtin' | 'project'
+let editingTargetBuiltin = false;
+        let searchKeyword = '';
+        let searchTimeout = null;
+        let projects = [];
+        let selectedProjects = new Set();
+        let projectMap = {};
+        let initialized = false;       // 首次加载数据后设为 true，用于「默认全选」只生效一次
+        let contextMenuProjectIndex = null;
+        let activePanel = 'agents';
+        let moveSkillTarget = null;
+        let moveSkillTab = 'agents';
+        let moveSkillName = null;
+        let symlinkHintLogged = false;
+        let skillTags = {};
+        let selectedTagFilters = new Set();
+        let tagModalTargets = [];
+        let tagModalSelected = new Set();
+        let tagModalExisting = [];   // 这些 skill 当前已有的标签（只读展示 + 清除用）
+        let filterNoTag = false;
+        let tagExcludeFilters = new Set();
+        let excludeNoTag = false;   // 下拉反查：是否排除「无标签」skill
+
+        async function loadData() {
+            showLoading('正在加载数据...');
+            try {
+                const data = await pywebview.api.get_skills_and_agents();
+                skills = data.skills;
+                agents = data.agents;
+                projects = data.projects || [];
+                favorites = new Set(data.favorites || []);
+                skillTags = data.skill_tags || {};
+                skillMap = {};
+                skills.forEach(s => { skillMap[s.name] = s; });
+                projectMap = {};
+                projects.forEach(p => { projectMap[p.name] = p; });
+                // 首次加载：默认全部勾选（skill + 所有目标），符合「默认即全选」预期。
+                if (!initialized) {
+                    skills.forEach(s => selectedSkills.add(s.name));
+                    agents.forEach(a => selectedAgents.add(a.name));
+                    projects.forEach(p => selectedProjects.add(p.name));
+                    initialized = true;
+                } else {
+                    // 刷新时保留原有勾选、仅剔除已不存在的条目（改名/移除目标或 skill 后不残留），不影响用户手动取消的勾选。
+                    selectedSkills = new Set(Array.from(selectedSkills).filter(n => skills.some(s => s.name === n)));
+                    selectedAgents = new Set(Array.from(selectedAgents).filter(n => agents.some(a => a.name === n)));
+                    selectedProjects = new Set(Array.from(selectedProjects).filter(n => projects.some(p => p.name === n)));
+                }
+                // 符号链接权限提示（Windows 需管理员/开发者模式）
+                showSymlinkWarning(data.symlink_supported !== false);
+                if (data.symlink_supported === false && !symlinkHintLogged) {
+                    symlinkHintLogged = true;
+                    addLog('提醒：设置 → 隐私和安全性 → 开发者选项 → 打开「开发人员模式」', 'error', true);
+                }
+                renderSkills();
+                renderAgents();
+                renderProjects();
+                updateFooter();
+            } catch (error) {
+                addLog(`加载数据失败: ${error.message}`, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function showSymlinkWarning(show) {
+            const el = document.getElementById('symlinkWarning');
+            if (el) {
+                el.style.display = show ? '' : 'none';
+            }
+        }
+
+        const TAG_COLORS = ['#FECACA', '#FDE68A', '#FED7AA', '#A7F3D0', '#99F6E4', '#A5F3FC', '#BFDBFE', '#C7D2FE', '#E9D5FF', '#FBCFE8'];
+
+        function escapeHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function escapeAttr(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function tagColor(tag) {
+            let h = 0;
+            for (let i = 0; i < tag.length; i++) {
+                h = (h * 31 + tag.charCodeAt(i)) >>> 0;
+            }
+            return TAG_COLORS[h % TAG_COLORS.length];
+        }
+
+        // 标签统一排序：按使用数量降序（越多的排第一个），同数量按拼音（稳定，不随打标签先后变化）
+        function sortTags(tags) {
+            const count = {};
+            Object.values(skillTags).forEach(list => {
+                (list || []).forEach(t => { count[t] = (count[t] || 0) + 1; });
+            });
+            return (tags || []).slice().sort((a, b) => {
+                const ca = count[a] || 0;
+                const cb = count[b] || 0;
+                if (cb !== ca) return cb - ca;
+                return a.localeCompare(b, 'zh-CN');
+            });
+        }
+
+        function renderSkillTagBadges(skillName) {
+            const tags = sortTags(skillTags[skillName] || []);
+            if (tags.length === 0) return '';
+            return '<div class="skill-tags">' + tags.map(t =>
+                `<span class="skill-tag" style="background:${tagColor(t)}" title="${escapeAttr(t)}">${escapeHtml(t)}</span>`
+            ).join('') + '</div>';
+        }
+
+        function collectAllTags() {
+            const set = new Set();
+            Object.values(skillTags).forEach(list => (list || []).forEach(t => set.add(t)));
+            return sortTags(Array.from(set));
+        }
+
+        // ---- 标签筛选下拉 ----
+        function toggleTagDropdown(e) {
+            e.stopPropagation();
+            const dd = document.getElementById('tagDropdown');
+            const willOpen = !dd.classList.contains('active');
+            dd.classList.toggle('active');
+            if (willOpen) renderTagDropdownList();
+        }
+
+        function renderTagDropdownList() {
+            const all = collectAllTags();
+            const list = document.getElementById('tagDropdownList');
+            if (all.length === 0) {
+                list.innerHTML = '<div style="padding:8px;font-size:11px;color:var(--text-muted);">暂无标签<br>右键 skill → 打标签</div>';
+                return;
+            }
+            const invLabels = [];
+            if (excludeNoTag) invLabels.push('无标签');
+            invLabels.push(...sortTags(Array.from(tagExcludeFilters)));
+            const invRow = invLabels.length > 0 ? `
+                <label class="tag-option" style="border-bottom: 1px solid var(--border); margin-bottom: 4px;" title="取消反查">
+                    <input type="checkbox" data-clear-inverse="1" checked>
+                    <span class="tag-dot" style="background:#F5A524"></span>
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">反查排除：${invLabels.map(escapeHtml).join('、')}</span>
+                </label>` : '';
+            const noTagRow = `
+                <label class="tag-option" style="border-bottom: 1px solid var(--border); margin-bottom: 4px;">
+                    <input type="checkbox" data-none="1" ${filterNoTag ? 'checked' : ''}>
+                    <span class="tag-dot" style="background:#9E9E9E"></span>
+                    <span>无标签</span>
+                </label>`;
+            list.innerHTML = invRow + noTagRow + all.map(t => `
+                <label class="tag-option">
+                    <input type="checkbox" value="${escapeAttr(t)}" ${selectedTagFilters.has(t) ? 'checked' : ''}>
+                    <span class="tag-dot" style="background:${tagColor(t)}"></span>
+                    <span>${escapeHtml(t)}</span>
+                </label>`).join('');
+        }
+
+        function updateTagFilterBtn() {
+            const btn = document.getElementById('tagFilterBtn');
+            const exclCount = tagExcludeFilters.size + (excludeNoTag ? 1 : 0);
+            if (exclCount > 0) {
+                btn.textContent = `反查(${exclCount}) ▾`;
+                btn.classList.add('active');
+            } else {
+                const total = selectedTagFilters.size + (filterNoTag ? 1 : 0);
+                btn.textContent = total > 0 ? `标签(${total}) ▾` : '标签 ▾';
+                btn.classList.toggle('active', total > 0);
+            }
+        }
+
+        function toggleTagFilter(tag, checked) {
+            if (checked) selectedTagFilters.add(tag);
+            else selectedTagFilters.delete(tag);
+            updateTagFilterBtn();
+            renderSkills();
+        }
+
+        function clearTagFilter(e) {
+            e.stopPropagation();
+            selectedTagFilters.clear();
+            filterNoTag = false;
+            tagExcludeFilters.clear();
+            excludeNoTag = false;
+            updateTagFilterBtn();
+            renderTagDropdownList();
+            renderSkills();
+        }
+
+        // 下拉框「反查」：勾选标签后点击，仅显示不含这些标签的 skill
+        function applyTagDropdownInverse(e) {
+            e.stopPropagation();
+            const tags = sortTags(Array.from(selectedTagFilters));
+            const noTag = filterNoTag;
+            if (tags.length === 0 && !noTag) {
+                showToast('请先勾选标签，再点击反查', 'error');
+                return;
+            }
+            tagExcludeFilters = new Set(tags);
+            excludeNoTag = noTag;
+            selectedTagFilters.clear();
+            filterNoTag = false;
+            updateTagFilterBtn();
+            renderTagDropdownList();
+            renderSkills();
+            const parts = [];
+            if (noTag) parts.push('无标签');
+            parts.push(...tags);
+            showToast(`反查：仅显示不含「${parts.join('、')}」的 skill`, 'success');
+        }
+
+        // ---- 打标签弹窗 ----
+        function openTagModalFromContext() {
+            const tgt = contextMenuTarget;
+            hideContextMenu();
+            // 多选打标签：作用于「当前可见且已勾选」的 skill；右键的 skill 未勾选则只作用于它
+            const visibleSet = new Set(currentVisibleSkills.map(s => s.name));
+            let targets = Array.from(selectedSkills).filter(n => visibleSet.has(n));
+            if (tgt && !targets.includes(tgt)) {
+                targets = [tgt];
+            }
+            if (targets.length === 0 && tgt) targets = [tgt];
+            openTagModal(targets);
+        }
+
+        function openTagModal(targets) {
+            if (!targets || targets.length === 0) {
+                alert('请先选择要打标签的 skill');
+                return;
+            }
+            tagModalTargets = targets;
+            // 标签单选且不预选；记录已有标签（只读展示 + 支持清除）
+            const existing = new Set();
+            targets.forEach(s => (skillTags[s] || []).forEach(t => existing.add(t)));
+            tagModalExisting = Array.from(existing).sort();
+            tagModalSelected = new Set();
+            document.getElementById('tagModalTitle').textContent = `打标签（${targets.length} 个 skill）`;
+            renderTagModalChips();
+            renderTagModalList();
+            document.getElementById('tagModal').classList.add('active');
+            setTimeout(() => document.getElementById('tagInput').focus(), 50);
+        }
+
+        function renderTagModalChips() {
+            const box = document.getElementById('tagModalChips');
+            if (tagModalSelected.size === 0) {
+                box.innerHTML = '<span style="font-size:11px;color:var(--text-muted);">未选择标签</span>';
+                return;
+            }
+            box.innerHTML = sortTags(Array.from(tagModalSelected)).map(t =>
+                `<span class="tag-chip" style="background:${tagColor(t)}">${escapeHtml(t)}<button data-tag="${escapeAttr(t)}" title="移除">×</button></span>`
+            ).join('');
+        }
+
+        function renderTagModalList() {
+            const all = collectAllTags();
+            const list = document.getElementById('tagModalList');
+            if (all.length === 0) {
+                list.innerHTML = '<div style="padding:8px;font-size:11px;color:var(--text-muted);grid-column:1 / -1;">暂无标签，输入新标签创建</div>';
+                return;
+            }
+            const clearRow = tagModalExisting.length > 0 ? `
+                <label class="tag-option" style="border-bottom: 1px solid var(--border); margin-bottom: 4px; grid-column: 1 / -1;">
+                    <input type="radio" name="tagModalRadio" value="__clear__" ${tagModalSelected.has('__clear__') ? 'checked' : ''}>
+                    <span class="tag-dot" style="background:#9E9E9E"></span>
+                    <span>清除全部标签（${tagModalExisting.map(escapeHtml).join('、')}）</span>
+                </label>` : '';
+            list.innerHTML = clearRow + all.map(t => `
+                <label class="tag-option">
+                    <input type="radio" name="tagModalRadio" value="${escapeAttr(t)}" ${tagModalSelected.has(t) ? 'checked' : ''}>
+                    <span class="tag-dot" style="background:${tagColor(t)}"></span>
+                    <span>${escapeHtml(t)}</span>
+                </label>`).join('');
+        }
+
+        async function clearTagModalSelection() {
+            const targets = tagModalTargets;
+            const tags = Array.from(tagModalSelected);
+            if (!targets || targets.length === 0) return;
+            if (tags.length === 0) {
+                showToast('请先勾选要清理的标签', 'error');
+                return;
+            }
+            try {
+                // __clear__ = 清除全部标签；否则移除勾选的标签（保留其余）
+                const isAll = tags.length === 1 && tags[0] === '__clear__';
+                const res = isAll
+                    ? await pywebview.api.set_skill_tags(targets, [])
+                    : await pywebview.api.remove_skill_tags(targets, tags);
+                if (res.success && res.skill_tags) {
+                    skillTags = res.skill_tags;
+                    renderSkills();
+                    renderTagDropdownList();
+                    const all = collectAllTags();
+                    selectedTagFilters.forEach(t => { if (!all.includes(t)) selectedTagFilters.delete(t); });
+                    tagExcludeFilters.forEach(t => { if (!all.includes(t)) tagExcludeFilters.delete(t); });
+                    updateTagFilterBtn();
+                    // 不关闭窗口：刷新弹窗内状态，继续重新打标签
+                    const existing = new Set();
+                    targets.forEach(s => (skillTags[s] || []).forEach(t => existing.add(t)));
+                    tagModalExisting = Array.from(existing).sort();
+                    tagModalSelected = new Set();
+                    renderTagModalChips();
+                    renderTagModalList();
+                }
+                addLog(res.message, res.success ? 'success' : 'error', true);
+                showToast(res.message, res.success ? 'success' : 'error');
+            } catch (err) {
+                showToast('清理标签失败: ' + err.message, 'error');
+            }
+        }
+
+        function addTagFromInput() {
+            const input = document.getElementById('tagInput');
+            const v = input.value.trim().replace(/\|/g, '').slice(0, 30);
+            if (!v) return;
+            tagModalSelected = new Set([v]);
+            input.value = '';
+            renderTagModalChips();
+            renderTagModalList();
+        }
+
+        function closeTagModal() {
+            document.getElementById('tagModal').classList.remove('active');
+        }
+
+        async function confirmTagModal() {
+            const targets = tagModalTargets;
+            let tags = Array.from(tagModalSelected);
+            if (tags.length === 1 && tags[0] === '__clear__') {
+                tags = [];   // 清除这些 skill 的全部标签
+            } else if (tags.length === 0) {
+                alert('请选择或输入一个标签');
+                return;
+            }
+            closeTagModal();
+            if (!targets || targets.length === 0) return;
+            try {
+                const res = await pywebview.api.set_skill_tags(targets, tags);
+                if (res.success && res.skill_tags) {
+                    skillTags = res.skill_tags;
+                    renderSkills();
+                    renderTagDropdownList();
+                    const all = collectAllTags();
+                    selectedTagFilters.forEach(t => { if (!all.includes(t)) selectedTagFilters.delete(t); });
+                    tagExcludeFilters.forEach(t => { if (!all.includes(t)) tagExcludeFilters.delete(t); });
+                    updateTagFilterBtn();
+                }
+                addLog(res.message, res.success ? 'success' : 'error', true);
+                showToast(res.message, res.success ? 'success' : 'error');
+            } catch (err) {
+                showToast('打标签失败: ' + err.message, 'error');
+            }
+        }
+
+        // ---- 标签管理弹窗 ----
+        function openTagManageModal(e) {
+            if (e) e.stopPropagation();
+            document.getElementById('tagDropdown').classList.remove('active');
+            renderTagManageList();
+            document.getElementById('tagManageModal').classList.add('active');
+        }
+
+        function renderTagManageList() {
+            const all = collectAllTags();
+            document.getElementById('tagManageCount').textContent = all.length;
+            const list = document.getElementById('tagManageList');
+            if (all.length === 0) {
+                list.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--text-muted);">暂无标签。右键 skill → 打标签 可创建。</div>';
+                return;
+            }
+            list.innerHTML = all.map(t => {
+                let count = 0;
+                Object.values(skillTags).forEach(l => { if ((l || []).includes(t)) count++; });
+                return `
+                <div class="tag-manage-row">
+                    <span class="tag-dot" style="background:${tagColor(t)}"></span>
+                    <span class="tag-manage-name">${escapeHtml(t)}</span>
+                    <span class="tag-manage-count">${count} 个 skill</span>
+                    <span class="tag-manage-actions">
+                        <button class="btn btn-sm" data-act="rename" data-tag="${escapeAttr(t)}">重命名</button>
+                        <button class="btn btn-sm btn-danger" data-act="del" data-tag="${escapeAttr(t)}">删除</button>
+                    </span>
+                </div>`;
+            }).join('');
+        }
+
+        function closeTagManageModal() {
+            document.getElementById('tagManageModal').classList.remove('active');
+        }
+
+        function renderSkills() {
+            const container = document.getElementById('skillsList');
+            const filteredSkills = skills.filter(skill => {
+                if (searchKeyword && !skill.name.toLowerCase().includes(searchKeyword.toLowerCase())) {
+                    return false;
+                }
+                const actualName = skill.name.replace('[系统] ', '');
+                if (currentFilter === 'favorites') {
+                    return favorites.has(actualName);
+                }
+                if (selectedTagFilters.size > 0 || filterNoTag) {
+                    const tags = skillTags[skill.name] || [];
+                    let hit = false;
+                    if (filterNoTag && tags.length === 0) hit = true;
+                    selectedTagFilters.forEach(t => { if (tags.includes(t)) hit = true; });
+                    if (!hit) return false;
+                }
+                if (tagExcludeFilters.size > 0 || excludeNoTag) {
+                    const tags = skillTags[skill.name] || [];
+                    if (excludeNoTag && tags.length === 0) return false;
+                    let excluded = false;
+                    tagExcludeFilters.forEach(t => { if (tags.includes(t)) excluded = true; });
+                    if (excluded) return false;
+                }
+                return true;
+            });
+
+            currentVisibleSkills = filteredSkills;
+            if (filteredSkills.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                        <p>${currentFilter === 'favorites' ? '暂无收藏的 skill<br>点击 ⭐ 收藏 skill' : '未找到匹配的 skill'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredSkills.map(skill => {
+                const isSelected = selectedSkills.has(skill.name);
+                const actualName = skill.name.replace('[系统] ', '');
+                const isFavorited = favorites.has(actualName);
+                return `
+                    <div class="skill-item ${isSelected ? 'selected' : ''}" 
+                         onclick="toggleSkill('${skill.name}')"
+                         oncontextmenu="showContextMenu(event, '${skill.name}')">
+                        <div class="skill-checkbox">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                        </div>
+                        <span class="skill-star ${isFavorited ? 'favorited' : ''}" 
+                              onclick="event.stopPropagation(); toggleFavoriteDirect('${skill.name}')">
+                            <svg viewBox="0 0 24 24" fill="${isFavorited ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                            </svg>
+                        </span>
+                        <div class="skill-info">
+                            <div class="skill-name" title="${skill.description || ''}">${skill.name}</div>
+                            ${renderSkillTagBadges(skill.name)}
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
+                            ${skill.has_note ? `<button class="skill-view-btn" title="备注" style="padding: 4px; display: flex; align-items: center; justify-content: center;" onclick="event.stopPropagation(); openNoteModal('${skill.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button>` : ''}
+                            <button class="skill-view-btn" title="查看" style="padding: 4px; display: flex; align-items: center; justify-content: center;" onclick="event.stopPropagation(); showReadme('${skill.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            updateFooter();
+        }
+
+        function renderAgents() {
+            const container = document.getElementById('agentsPanel');
+            
+            if (agents.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                            <line x1="8" y1="21" x2="16" y2="21"/>
+                            <line x1="12" y1="17" x2="12" y2="21"/>
+                        </svg>
+                        <p>未检测到已安装的 Agent</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = agents.map((agent, index) => `
+                <div class="agent-card" oncontextmenu="showAgentContextMenu(event, ${index})">
+                    <div class="agent-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                            <line x1="8" y1="21" x2="16" y2="21"/>
+                            <line x1="12" y1="17" x2="12" y2="21"/>
+                        </svg>
+                    </div>
+                    <div class="agent-info">
+                        <div class="agent-name">${agent.name}</div>
+                        <div class="agent-path" title="${agent.deploy_path || agent.path}">${agent.deploy_path || agent.path}</div>
+                        <div class="agent-status ${agent.exists ? 'installed' : 'not-found'}">
+                            ${agent.exists ? '已安装' : '未找到（部署时自动创建）'}
+                        </div>
+                    </div>
+                    <div class="agent-actions-right">
+                        <div class="agent-checkbox ${selectedAgents.has(agent.name) ? 'checked' : ''}" 
+                             onclick="toggleAgent('${agent.name}')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                        </div>
+                        <button class="agent-folder-btn" onclick="openFolderByIndex(${index})" title="打开文件夹">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+                            </svg>
+                        </button>
+                        <button class="agent-folder-btn" onclick="${agent.custom ? 'removeCustomAgent' : 'removeBuiltinAgent'}('${agent.name}')" title="从窗口移除该 Agent（不删除 skills 文件夹；内置智能体可在设置中恢复）" style="color: var(--error);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderProjects() {
+            const container = document.getElementById('projectsPanel');
+
+            if (projects.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+                        </svg>
+                        <p>暂无项目目录<br>点击「添加」新增项目 skills 目录</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = projects.map((proj, index) => `
+                <div class="agent-card" oncontextmenu="showProjectContextMenu(event, ${index})">
+                    <div class="agent-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+                        </svg>
+                    </div>
+                    <div class="agent-info">
+                        <div class="agent-name">${proj.name}</div>
+                        <div class="agent-path" title="${proj.deploy_path || proj.path}">${proj.deploy_path || proj.path}</div>
+                        <div class="agent-status ${proj.exists ? 'installed' : 'not-found'}">
+                            ${proj.exists ? '已安装' : '未找到（部署时自动创建）'}
+                        </div>
+                    </div>
+                    <div class="agent-actions-right">
+                        <div class="agent-checkbox ${selectedProjects.has(proj.name) ? 'checked' : ''}"
+                             onclick="toggleProject('${proj.name}')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                        </div>
+                        <button class="agent-folder-btn" onclick="openProjectFolderByIndex(${index})" title="打开文件夹">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+                            </svg>
+                        </button>
+                        <button class="agent-folder-btn" onclick="removeProject('${proj.name}')" title="从窗口移除该项目（不删除 skills 文件夹）" style="color: var(--error);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateFooter() {
+            // 部署/清理均只作用于当前页签的勾选目标，页脚明确标注，避免误以为会部署全部
+            const isAgents = activePanel === 'agents';
+            const curLabel = isAgents ? '智能体skill目录' : '项目skill目录';
+            const curCount = isAgents ? selectedAgents.size : selectedProjects.size;
+            const otherCount = isAgents ? selectedProjects.size : selectedAgents.size;
+            document.getElementById('footerInfo').innerHTML =
+                `已选择 <span>${selectedSkills.size}</span> 个 skill · 当前页签「${curLabel}」目标 <span>${curCount}</span> 个 · 另一页签 <span>${otherCount}</span> 个`;
+        }
+
+        function toggleSkill(name) {
+            if (selectedSkills.has(name)) {
+                selectedSkills.delete(name);
+            } else {
+                selectedSkills.add(name);
+            }
+            renderSkills();
+        }
+
+        function selectAllSkills() {
+            const container = document.getElementById('skillsList');
+            const items = container.querySelectorAll('.skill-item');
+            items.forEach(item => {
+                const name = item.getAttribute('onclick').match(/toggleSkill\('(.+?)'\)/)?.[1];
+                if (name) selectedSkills.add(name);
+            });
+            renderSkills();
+        }
+
+        function deselectAllSkills() {
+            selectedSkills.clear();
+            renderSkills();
+        }
+
+        function invertSkills() {
+            const container = document.getElementById('skillsList');
+            const items = container.querySelectorAll('.skill-item');
+            items.forEach(item => {
+                const name = item.getAttribute('onclick').match(/toggleSkill\('(.+?)'\)/)?.[1];
+                if (name) {
+                    if (selectedSkills.has(name)) {
+                        selectedSkills.delete(name);
+                    } else {
+                        selectedSkills.add(name);
+                    }
+                }
+            });
+            renderSkills();
+        }
+
+        function toggleAgent(name) {
+            if (selectedAgents.has(name)) {
+                selectedAgents.delete(name);
+            } else {
+                selectedAgents.add(name);
+            }
+            renderAgents();
+            updateFooter();
+        }
+
+        function selectAllAgents() {
+            agents.forEach(a => selectedAgents.add(a.name));
+            renderAgents();
+            updateFooter();
+        }
+
+        function deselectAllAgents() {
+            selectedAgents.clear();
+            renderAgents();
+            updateFooter();
+        }
+
+        function invertAgents() {
+            agents.forEach(a => {
+                if (selectedAgents.has(a.name)) {
+                    selectedAgents.delete(a.name);
+                } else {
+                    selectedAgents.add(a.name);
+                }
+            });
+            renderAgents();
+            updateFooter();
+        }
+
+        function switchPanel(panel) {
+            activePanel = panel;
+            document.querySelectorAll('.panel-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.panel === panel);
+            });
+            document.getElementById('agentsPanel').style.display = panel === 'agents' ? '' : 'none';
+            document.getElementById('projectsPanel').style.display = panel === 'projects' ? '' : 'none';
+            const addBtn = document.getElementById('panelAddBtn');
+            addBtn.textContent = '添加';
+            addBtn.title = panel === 'agents' ? '添加自定义 Agent' : '添加项目目录';
+            addBtn.onclick = () => openAddTargetModal(panel);
+            updateFooter();
+        }
+
+        function selectAllCurrent() {
+            if (activePanel === 'agents') {
+                selectAllAgents();
+            } else {
+                selectAllProjects();
+            }
+        }
+
+        function deselectAllCurrent() {
+            if (activePanel === 'agents') {
+                deselectAllAgents();
+            } else {
+                deselectAllProjects();
+            }
+        }
+
+        function invertCurrent() {
+            if (activePanel === 'agents') {
+                invertAgents();
+            } else {
+                invertProjects();
+            }
+        }
+
+        function toggleProject(name) {
+            if (selectedProjects.has(name)) {
+                selectedProjects.delete(name);
+            } else {
+                selectedProjects.add(name);
+            }
+            renderProjects();
+            updateFooter();
+        }
+
+        function selectAllProjects() {
+            projects.forEach(p => selectedProjects.add(p.name));
+            renderProjects();
+            updateFooter();
+        }
+
+        function deselectAllProjects() {
+            selectedProjects.clear();
+            renderProjects();
+            updateFooter();
+        }
+
+        function invertProjects() {
+            projects.forEach(p => {
+                if (selectedProjects.has(p.name)) {
+                    selectedProjects.delete(p.name);
+                } else {
+                    selectedProjects.add(p.name);
+                }
+            });
+            renderProjects();
+            updateFooter();
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            renderSkills();
+        }
+
+        function filterSkills() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                searchKeyword = document.getElementById('searchBox').value;
+                renderSkills();
+            }, 200);
+        }
+
+        function showContextMenu(event, skillName) {
+            event.preventDefault();
+            contextMenuTarget = skillName;
+            const menu = document.getElementById('contextMenu');
+            menu.style.left = event.clientX + 'px';
+            menu.style.top = event.clientY + 'px';
+            menu.classList.add('active');
+        }
+
+        function hideContextMenu() {
+            document.getElementById('contextMenu').classList.remove('active');
+            contextMenuTarget = null;
+        }
+
+        function showAgentContextMenu(event, index) {
+            event.preventDefault();
+            event.stopPropagation();
+            contextMenuAgentIndex = index;
+            const menu = document.getElementById('agentContextMenu');
+            menu.style.left = event.clientX + 'px';
+            menu.style.top = event.clientY + 'px';
+            menu.classList.add('active');
+        }
+
+        function hideAgentContextMenu() {
+            document.getElementById('agentContextMenu').classList.remove('active');
+            contextMenuAgentIndex = null;
+        }
+
+        function showProjectContextMenu(event, index) {
+            event.preventDefault();
+            event.stopPropagation();
+            contextMenuProjectIndex = index;
+            const menu = document.getElementById('projectContextMenu');
+            menu.style.left = event.clientX + 'px';
+            menu.style.top = event.clientY + 'px';
+            menu.classList.add('active');
+        }
+
+        function hideProjectContextMenu() {
+            document.getElementById('projectContextMenu').classList.remove('active');
+            contextMenuProjectIndex = null;
+        }
+
+        function projectMenuAdd() {
+            hideProjectContextMenu();
+            openAddTargetModal('project');
+        }
+
+        function projectMenuEdit() {
+            const proj = projects[contextMenuProjectIndex];
+            hideProjectContextMenu();
+            if (proj) {
+                openEditTargetModal(proj, 'project');
+            }
+        }
+
+        function projectMenuRemove() {
+            const proj = projects[contextMenuProjectIndex];
+            hideProjectContextMenu();
+            if (proj) {
+                removeProject(proj.name);
+            }
+        }
+
+        function projectMenuOpenFolder() {
+            const proj = projects[contextMenuProjectIndex];
+            hideProjectContextMenu();
+            if (proj) {
+                openFolder(proj.deploy_path || proj.path);
+            }
+        }
+
+        function agentMenuAdd() {
+            hideAgentContextMenu();
+            openAddTargetModal('agent');
+        }
+
+        function agentMenuEdit() {
+            const agent = agents[contextMenuAgentIndex];
+            hideAgentContextMenu();
+            if (agent) {
+                openEditTargetModal(agent, agent.custom ? 'agent' : 'builtin');
+            }
+        }
+
+        function agentMenuRemove() {
+            const agent = agents[contextMenuAgentIndex];
+            hideAgentContextMenu();
+            if (agent) {
+                if (agent.custom) removeCustomAgent(agent.name);
+                else removeBuiltinAgent(agent.name);
+            }
+        }
+
+        function agentMenuOpenFolder() {
+            const agent = agents[contextMenuAgentIndex];
+            hideAgentContextMenu();
+            if (agent) {
+                openFolder(agent.deploy_path || agent.path);
+            }
+        }
+
+        async function toggleFavorite() {
+            if (contextMenuTarget) {
+                await toggleFavoriteDirect(contextMenuTarget);
+            }
+            hideContextMenu();
+        }
+
+        async function showReadmeFromContext() {
+            if (contextMenuTarget) {
+                await showReadme(contextMenuTarget);
+            }
+            hideContextMenu();
+        }
+
+        function getTargetSkill() {
+            return contextMenuTarget ? skillMap[contextMenuTarget] : null;
+        }
+
+        async function copyFolderName() {
+            const skill = getTargetSkill();
+            if (skill) {
+                const folderName = String(skill.path).split(/[\\/]/).pop();
+                await copyText(folderName, '文件夹名称');
+            }
+            hideContextMenu();
+        }
+
+        async function copyFullPath() {
+            const skill = getTargetSkill();
+            if (skill) {
+                await copyText(String(skill.path), '完整路径');
+            }
+            hideContextMenu();
+        }
+
+        async function copyText(text, label) {
+            try {
+                const result = await pywebview.api.copy_to_clipboard(text);
+                if (result && result.success) {
+                    showToast(`已复制${label}: ${text}`, 'success');
+                } else {
+                    showToast((result && result.message) || '复制失败', 'error');
+                }
+            } catch (error) {
+                showToast(`复制失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function deleteSkillFromSource() {
+            const skill = getTargetSkill();
+            hideContextMenu();
+            if (!skill) return;
+            openConfirmModal(
+                '确认删除插件',
+                `确定要永久删除插件「${skill.name}」吗？\n此操作会从源目录移除该文件夹，不可恢复！`,
+                () => performDeleteSkill(skill.name),
+                '删除'
+            );
+        }
+
+        async function performDeleteSkill(name) {
+            try {
+                const result = await pywebview.api.delete_skill(name);
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    await loadData();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                showToast(`删除失败: ${error.message}`, 'error');
+            }
+        }
+
+        let renameTarget = null;
+
+        function openRenameModal() {
+            const skill = getTargetSkill();
+            hideContextMenu();
+            if (!skill) return;
+            renameTarget = skill.name;
+            document.getElementById('renameInput').value = skill.name.replace('[系统] ', '');
+            document.getElementById('renameModal').classList.add('active');
+            setTimeout(() => document.getElementById('renameInput').focus(), 50);
+        }
+
+        function closeRenameModal() {
+            document.getElementById('renameModal').classList.remove('active');
+            renameTarget = null;
+        }
+
+        async function confirmRename() {
+            const input = document.getElementById('renameInput');
+            const newName = (input.value || '').trim();
+            if (!newName) {
+                showToast('名称不能为空', 'error');
+                return;
+            }
+            const oldName = renameTarget;
+            closeRenameModal();
+            try {
+                const result = await pywebview.api.rename_skill(oldName, newName);
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    await loadData();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                showToast(`重命名失败: ${error.message}`, 'error');
+            }
+        }
+
+        function openMoveSkillModal() {
+            const skill = getTargetSkill();
+            hideContextMenu();
+            if (!skill) return;
+            moveSkillName = skill.name;
+            moveSkillTarget = null;
+            moveSkillTab = 'agents';
+            document.getElementById('moveSkillName').textContent = `正在移动：${skill.name}`;
+            document.querySelectorAll('#moveSkillModal .panel-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.panel === 'agents');
+            });
+            renderMoveTargets();
+            document.getElementById('moveSkillModal').classList.add('active');
+        }
+
+        function closeMoveSkillModal() {
+            document.getElementById('moveSkillModal').classList.remove('active');
+            moveSkillTarget = null;
+            moveSkillName = null;
+        }
+
+        function switchMoveTab(tab) {
+            moveSkillTab = tab;
+            document.querySelectorAll('#moveSkillModal .panel-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.panel === tab);
+            });
+            renderMoveTargets();
+        }
+
+        function renderMoveTargets() {
+            const list = document.getElementById('moveTargetList');
+            const items = moveSkillTab === 'agents' ? agents : projects;
+            if (items.length === 0) {
+                list.innerHTML = `<div class="empty-state" style="padding: 20px;"><p>暂无${moveSkillTab === 'agents' ? '智能体' : '项目'}目录</p></div>`;
+                return;
+            }
+            list.innerHTML = items.map(t => `
+                <div class="move-target-item ${moveSkillTarget === t.name ? 'selected' : ''}" onclick="selectMoveTarget('${t.name}')">
+                    <div class="move-target-radio"></div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-size: 12px; font-weight: 600; font-family: 'Fira Code', monospace;">${t.name}</div>
+                        <div style="font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${t.deploy_path || t.path}">${t.deploy_path || t.path}</div>
+                    </div>
+                    <span style="font-size: 10px; color: ${t.exists ? 'var(--success)' : 'var(--error)'};">${t.exists ? '已存在' : '未找到（自动创建）'}</span>
+                </div>
+            `).join('');
+        }
+
+        function selectMoveTarget(name) {
+            moveSkillTarget = name;
+            renderMoveTargets();
+        }
+
+        async function confirmMoveSkill() {
+            if (!moveSkillName) return;
+            if (!moveSkillTarget) {
+                showToast('请选择移动目标', 'error');
+                return;
+            }
+            const name = moveSkillName;
+            const target = moveSkillTarget;
+            closeMoveSkillModal();
+            showLoading(`正在移动 ${name} ...`);
+            try {
+                const result = await pywebview.api.move_skill(name, target);
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    await loadData();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                showToast(`移动失败: ${error.message}`, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function toggleFavoriteDirect(name) {
+            const actualName = name.replace('[系统] ', '');
+            if (favorites.has(actualName)) {
+                favorites.delete(actualName);
+            } else {
+                favorites.add(actualName);
+            }
+            await pywebview.api.set_skill_favorite(actualName, favorites.has(actualName));
+            renderSkills();
+        }
+
+        async function showReadme(name) {
+            const content = await pywebview.api.get_skill_readme(name);
+            document.getElementById('modalTitle').textContent = name;
+            document.getElementById('modalContent').textContent = content;
+            document.getElementById('readmeModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('readmeModal').classList.remove('active');
+        }
+
+        async function openSettings() {
+            const config = await pywebview.api.get_config();
+            document.getElementById('skillsPathInput').value = config.skills_path || '';
+            document.getElementById('settingsModal').classList.add('active');
+            renderHiddenBuiltinAgents();
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        async function renderHiddenBuiltinAgents() {
+            try {
+                const data = await pywebview.api.get_skills_and_agents();
+                const hidden = data.hidden_builtin_agents || [];
+                const wrap = document.getElementById('hiddenBuiltinSection');
+                const box = document.getElementById('hiddenBuiltinList');
+                if (hidden.length === 0) {
+                    wrap.style.display = 'none';
+                    return;
+                }
+                wrap.style.display = '';
+                box.innerHTML = hidden.map(n => `
+                    <div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border);font-size:12px;">
+                        <span style="flex:1;">${escapeHtml(n)}</span>
+                        <button class="btn btn-sm" data-name="${escapeAttr(n)}">恢复</button>
+                    </div>`).join('');
+            } catch (e) { /* 忽略 */ }
+        }
+
+        document.getElementById('hiddenBuiltinList').addEventListener('click', async function(e) {
+            const btn = e.target.closest('button[data-name]');
+            if (!btn) return;
+            const name = btn.dataset.name;
+            try {
+                const res = await pywebview.api.restore_builtin_agent(name);
+                showToast(res.message, res.success ? 'success' : 'error');
+                addLog(res.message, res.success ? 'success' : 'error', true);
+                if (res.success) {
+                    await loadData();
+                    await renderHiddenBuiltinAgents();
+                }
+            } catch (err) {
+                showToast('恢复失败: ' + err.message, 'error');
+            }
+        });
+
+        async function selectFolder() {
+            const path = await pywebview.api.select_folder();
+            if (path) {
+                document.getElementById('skillsPathInput').value = path;
+            }
+        }
+
+        async function saveSettings() {
+            const newPath = document.getElementById('skillsPathInput').value.trim();
+            if (!newPath) {
+                showToast('请输入路径', 'error');
+                return;
+            }
+            
+            const result = await pywebview.api.set_skills_path(newPath);
+            if (result.success) {
+                showToast(result.message, 'success');
+                closeSettingsModal();
+                await loadData();
+            } else {
+                showToast(result.message, 'error');
+            }
+        }
+
+        async function backupSettings() {
+            const res = await pywebview.api.backup_settings();
+            if (res && res.success) {
+                showToast(res.message, 'success');
+                addLog(res.message, 'success', true);
+            } else {
+                showToast((res && res.message) || '备份失败', (res && res.cancelled) ? 'info' : 'error');
+            }
+        }
+
+        async function restoreSettings() {
+            const ok = confirm('导入恢复将覆盖当前全部设置数据（标签、收藏、自定义 Agent、项目目录、备注等），确定继续吗？');
+            if (!ok) return;
+            const res = await pywebview.api.restore_settings();
+            if (res && res.success) {
+                showToast(res.message, 'success');
+                addLog(res.message, 'success', true);
+                await loadData();
+                await renderHiddenBuiltinAgents();
+            } else {
+                showToast((res && res.message) || '恢复失败', (res && res.cancelled) ? 'info' : 'error');
+            }
+        }
+
+        function openFolder(path) {
+            pywebview.api.open_folder(path);
+        }
+
+        function openFolderByIndex(index) {
+            if (agents[index]) {
+                openFolder(agents[index].deploy_path || agents[index].path);
+            }
+        }
+
+        function openClaudeSkillsFolder() {
+            pywebview.api.get_skills_path().then(path => {
+                if (path) {
+                    openFolder(path);
+                }
+            });
+        }
+
+        // ---- 统一添加/编辑弹窗 ----
+
+        function openAddTargetModal(presetType) {
+            editingTargetName = null;
+            editingTargetType = presetType || 'agent';
+            editingTargetBuiltin = false;
+            // 将页签名映射为单选值：'agents' → 'agent', 'projects' → 'project'
+            const radioValue = editingTargetType.replace(/s$/, '');
+            // 设置单选
+            document.querySelectorAll('input[name="targetType"]').forEach(r => {
+                r.checked = r.value === radioValue;
+            });
+            document.getElementById('targetTypeRow').style.display = '';
+            onTargetTypeChange();
+            document.getElementById('targetNameInput').value = '';
+            document.getElementById('targetPathInput').value = '';
+            document.getElementById('targetBuiltinHint').style.display = 'none';
+            document.getElementById('addTargetModal').classList.add('active');
+        }
+
+        function openEditTargetModal(target, type) {
+            editingTargetName = target.name;
+            editingTargetType = type;
+            editingTargetBuiltin = (type === 'builtin');
+            // 设置单选
+            document.querySelectorAll('input[name="targetType"]').forEach(r => {
+                r.checked = r.value === type || (type === 'builtin' && r.value === 'agent');
+            });
+            // 编辑时锁定类型切换
+            document.getElementById('targetTypeRow').style.display = 'none';
+            onTargetTypeChange();
+            document.getElementById('targetNameInput').value = target.name;
+            document.getElementById('targetPathInput').value = target.path;
+            document.getElementById('targetBuiltinHint').style.display = editingTargetBuiltin ? '' : 'none';
+            const titleMap = { agent: '编辑自定义 Agent', builtin: '编辑内置智能体', project: '编辑项目目录' };
+            document.getElementById('addTargetModalTitle').textContent = titleMap[type] || '编辑';
+            document.getElementById('saveTargetBtn').textContent = '保存';
+            document.getElementById('addTargetModal').classList.add('active');
+        }
+
+        function closeAddTargetModal() {
+            document.getElementById('addTargetModal').classList.remove('active');
+            editingTargetName = null;
+            editingTargetBuiltin = false;
+        }
+
+        function onTargetTypeChange() {
+            const type = document.querySelector('input[name="targetType"]:checked')?.value || 'agent';
+            const nameLabel = document.getElementById('targetNameLabel');
+            const pathHint = document.getElementById('targetPathHint');
+            const nameInput = document.getElementById('targetNameInput');
+            const pathInput = document.getElementById('targetPathInput');
+            if (type === 'project') {
+                nameLabel.textContent = '项目名称';
+                nameInput.placeholder = '例如: My Project';
+                pathInput.placeholder = '例如: D:\\myproject';
+                pathHint.textContent = '路径若以 skills 结尾则直接作为部署目录，否则自动在其下创建 .openwork/skills（仅项目使用 .openwork/skills）';
+            } else {
+                nameLabel.textContent = 'Agent 名称';
+                nameInput.placeholder = '例如: My Agent';
+                pathInput.placeholder = '例如: C:\\Users\\leokou\\myagent';
+                pathHint.textContent = '路径若以 skills 结尾则直接作为部署目录，否则自动在其下创建 skills 子文件夹（Agent 不使用 .openwork）';
+            }
+            // 重置标题和按钮文字（新增模式）
+            if (!editingTargetName) {
+                document.getElementById('addTargetModalTitle').textContent = type === 'project' ? '添加项目目录' : '添加自定义 Agent';
+                document.getElementById('saveTargetBtn').textContent = '添加';
+            }
+        }
+
+        async function selectTargetFolder() {
+            const path = await pywebview.api.select_folder();
+            if (path) {
+                document.getElementById('targetPathInput').value = path;
+            }
+        }
+
+        async function saveTarget() {
+            const type = document.querySelector('input[name="targetType"]:checked')?.value || 'agent';
+            const name = document.getElementById('targetNameInput').value.trim();
+            const path = document.getElementById('targetPathInput').value.trim();
+
+            const typeName = type === 'project' ? '项目' : 'Agent';
+            if (!name) {
+                showToast(`请输入${typeName}名称`, 'error');
+                return;
+            }
+            if (!path) {
+                showToast('请选择目录', 'error');
+                return;
+            }
+
+            let result;
+            if (editingTargetName) {
+                // 编辑模式
+                if (type === 'project') {
+                    result = await pywebview.api.update_project(editingTargetName, name, path);
+                } else if (editingTargetBuiltin) {
+                    result = await pywebview.api.update_builtin_agent(editingTargetName, name, path);
+                } else {
+                    result = await pywebview.api.update_custom_agent(editingTargetName, name, path);
+                }
+            } else {
+                // 新增模式
+                if (type === 'project') {
+                    result = await pywebview.api.add_project(name, path);
+                } else {
+                    result = await pywebview.api.add_custom_agent(name, path);
+                }
+            }
+
+            if (result.success) {
+                editingTargetName = null;
+                showToast(result.message, 'success');
+                closeAddTargetModal();
+                await loadData();
+            } else {
+                showToast(result.message, 'error');
+            }
+        }
+
+        async function removeCustomAgent(name) {
+            openConfirmModal(
+                '移除自定义 Agent',
+                `确定要将自定义 Agent "${name}" 从窗口移除吗？\n仅从本工具列表中移除显示，不会删除该 Agent 的 skills 文件夹。`,
+                () => performRemoveCustomAgent(name),
+                '移除'
+            );
+        }
+
+        async function performRemoveCustomAgent(name) {
+            const result = await pywebview.api.remove_custom_agent(name);
+            if (result.success) {
+                showToast(result.message, 'success');
+                await loadData();
+            } else {
+                showToast(result.message, 'error');
+            }
+        }
+
+        function removeBuiltinAgent(name) {
+            openConfirmModal(
+                '移除内置智能体',
+                `确定要将内置智能体 "${name}" 从窗口移除吗？\n仅从本工具列表中隐藏，不会删除其 skills 文件夹。\n可在 设置 → 恢复内置智能体 找回。`,
+                () => performRemoveBuiltinAgent(name),
+                '移除'
+            );
+        }
+
+        async function performRemoveBuiltinAgent(name) {
+            const result = await pywebview.api.remove_builtin_agent(name);
+            if (result.success) {
+                showToast(result.message, 'success');
+                await loadData();
+            } else {
+                showToast(result.message, 'error');
+            }
+        }
+
+        async function removeProject(name) {
+            openConfirmModal(
+                '移除项目目录',
+                `确定要将项目 "${name}" 从窗口移除吗？\n仅从本工具列表中移除显示，不会删除该项目的 skills 文件夹。`,
+                () => performRemoveProject(name),
+                '移除'
+            );
+        }
+
+        async function performRemoveProject(name) {
+            const result = await pywebview.api.remove_project(name);
+            if (result.success) {
+                showToast(result.message, 'success');
+                await loadData();
+            } else {
+                showToast(result.message, 'error');
+            }
+        }
+
+        function openProjectFolderByIndex(index) {
+            if (projects[index]) {
+                openFolder(projects[index].deploy_path || projects[index].path);
+            }
+        }
+
+        // 待执行的部署参数（由确认弹窗回调消费）
+        let pendingDeploy = null;
+
+        async function deploySkills(method, btn) {
+            if (selectedSkills.size === 0) {
+                alert('请先选择要部署的插件');
+                return;
+            }
+            // 只取当前激活页签的已勾选目标（与「清理勾选」一致），不再跨页签合并，避免「全部一键部署」
+            const targetNames = activePanelTargets();
+            if (targetNames.length === 0) {
+                alert(activePanel === 'agents'
+                    ? '请先在「智能体skill目录」页签勾选要部署的智能体'
+                    : '请先在「项目skill目录」页签勾选要部署的项目目录');
+                return;
+            }
+
+            const panelLabel = activePanel === 'agents' ? '智能体skill目录' : '项目skill目录';
+            const methodLabel = method === 'copy' ? '完整复制' : '符号链接';
+            pendingDeploy = { method, btn, targetNames, panelLabel };
+
+            openConfirmModal(
+                '确认部署',
+                `将 ${selectedSkills.size} 个 skill 部署到当前「${panelLabel}」页签已勾选的 ${targetNames.length} 个目标（${methodLabel}）。\n另一页签的目标不会被部署。`,
+                performDeploy,
+                '开始部署',
+                false
+            );
+        }
+
+        async function performDeploy() {
+            if (!pendingDeploy) return;
+            const { method, btn: deployBtn, targetNames, panelLabel } = pendingDeploy;
+            pendingDeploy = null;
+
+            const isCopy = method === 'copy';
+            const methodLabel = isCopy ? '复制' : '符号链接';
+            const originalText = deployBtn.textContent;
+            deployBtn.classList.add('loading');
+            deployBtn.textContent = '部署中...';
+            showLoading(`正在部署 ${selectedSkills.size} 个 skill 到「${panelLabel}」的 ${targetNames.length} 个目标（${methodLabel}）...`);
+
+            try {
+                addLog(`开始部署 ${selectedSkills.size} 个 skill 到「${panelLabel}」的 ${targetNames.length} 个目标（${methodLabel}方式）...`, 'info');
+
+                const result = await pywebview.api.deploy_skills(
+                    Array.from(selectedSkills),
+                    targetNames,
+                    method
+                );
+
+                // 概要进日志(不弹toast)，明细静默进日志
+                addLog(result.message, result.success ? 'success' : 'error', true);
+                (result.details || []).forEach(d => {
+                    let t = 'info';
+                    if (d.startsWith('✓')) t = 'success';
+                    else if (d.startsWith('✗')) t = 'error';
+                    addLog(d, t, true);
+                });
+                // 仅弹一条简洁概要 toast
+                showToast(result.message, result.success ? 'success' : 'error');
+            } catch (error) {
+                addLog(`部署失败: ${error.message}`, 'error');
+                showToast(`部署失败: ${error.message}`, 'error');
+            } finally {
+                // 保留左侧 skill 勾选与目标勾选：一次操作后往往要继续换目标/换方式再部署，
+                // 清空勾选会让用户每次重选（历史 bug）。仅刷新页脚计数。
+                updateFooter();
+                deployBtn.classList.remove('loading');
+                deployBtn.textContent = originalText;
+                hideLoading();
+            }
+        }
+
+        let confirmCallback = null;
+
+        function openConfirmModal(title, message, onConfirm, okText = '清理勾选', danger = true) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            const okBtn = document.getElementById('confirmOkBtn');
+            okBtn.textContent = okText;
+            // 破坏性操作（清理勾选/全部清除）用红色按钮，部署等非破坏性操作用主色按钮
+            okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+            confirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+            confirmCallback = null;
+        }
+
+        function confirmModalOk() {
+            const cb = confirmCallback;
+            closeConfirmModal();
+            if (typeof cb === 'function') cb();
+        }
+
+        // 仅返回当前激活页签的已选目标：清理勾选只清理当前页签，避免误删另一页签的目标
+        function activePanelTargets() {
+            return activePanel === 'agents' ? Array.from(selectedAgents) : Array.from(selectedProjects);
+        }
+
+        async function deleteSkillsFromAgents() {
+            if (selectedSkills.size === 0) {
+                alert('请先勾选要清理的插件');
+                return;
+            }
+            const targetNames = activePanelTargets();
+            if (targetNames.length === 0) {
+                alert(activePanel === 'agents'
+                    ? '请先在「智能体skill目录」页签勾选要清理的智能体'
+                    : '请先在「项目skill目录」页签勾选要清理的项目目录');
+                return;
+            }
+            const panelLabel = activePanel === 'agents' ? '智能体skill目录' : '项目skill目录';
+
+            openConfirmModal(
+                '确认清理',
+                `仅清理左侧勾选的 ${selectedSkills.size} 个 skill，从当前「${panelLabel}」页签勾选的 ${targetNames.length} 个目标中移除，另一页签的目标不会被清理。\n此操作会删除部署的符号链接，不影响源目录！`,
+                performDeleteSkills,
+                '清理勾选'
+            );
+        }
+
+        async function performDeleteSkills() {
+            const delBtn = document.getElementById('deleteBtn');
+            delBtn.classList.add('loading');
+            delBtn.style.pointerEvents = 'none';
+            const targetNames = activePanelTargets();
+            showLoading(`正在从 ${targetNames.length} 个目标清理 ${selectedSkills.size} 个 skill...`);
+
+            try {
+                addLog(`开始从 ${targetNames.length} 个目标清理 ${selectedSkills.size} 个 skill...`, 'info');
+
+                const result = await pywebview.api.delete_skills_from_agents(
+                    Array.from(selectedSkills),
+                    targetNames
+                );
+
+                // 概要进日志(不弹toast)，明细静默进日志
+                addLog(result.message, result.success ? 'success' : 'error', true);
+                (result.details || []).forEach(d => {
+                    let t = 'info';
+                    if (d.startsWith('✓')) t = 'success';
+                    else if (d.startsWith('✗')) t = 'error';
+                    addLog(d, t, true);
+                });
+                // 仅弹一条简洁概要 toast
+                showToast(result.message, result.success ? 'success' : 'error');
+            } catch (error) {
+                addLog(`删除失败: ${error.message}`, 'error');
+                showToast(`删除失败: ${error.message}`, 'error');
+            } finally {
+                delBtn.classList.remove('loading');
+                delBtn.style.pointerEvents = '';
+                hideLoading();
+            }
+        }
+
+        // 「全部清除」：清空当前页签下全部目标的 skills 目录（不受左侧勾选影响）
+        async function clearAllSkillsFromTargets() {
+            const allTargets = activePanel === 'agents'
+                ? agents.map(a => a.name)
+                : projects.map(p => p.name);
+            if (allTargets.length === 0) {
+                alert(activePanel === 'agents'
+                    ? '「智能体skill目录」页签下没有可清除的目标'
+                    : '「项目skill目录」页签下没有可清除的目标');
+                return;
+            }
+            const panelLabel = activePanel === 'agents' ? '智能体skill目录' : '项目skill目录';
+
+            openConfirmModal(
+                '确认全部清除',
+                `将清空当前「${panelLabel}」页签下全部 ${allTargets.length} 个目标的 skills 目录中的所有内容（文件、子目录、符号链接），包括未勾选的目标，目录本身保留。\n此操作不可恢复，不影响源目录！`,
+                performClearAll,
+                '全部清除'
+            );
+        }
+
+        async function performClearAll() {
+            const clearBtn = document.getElementById('clearAllBtn');
+            clearBtn.classList.add('loading');
+            clearBtn.style.pointerEvents = 'none';
+            const allTargets = activePanel === 'agents'
+                ? agents.map(a => a.name)
+                : projects.map(p => p.name);
+            showLoading(`正在清空 ${allTargets.length} 个目标的 skills 目录...`);
+
+            try {
+                addLog(`开始清空 ${allTargets.length} 个目标的 skills 目录...`, 'info');
+
+                const result = await pywebview.api.clear_all_from_targets(allTargets);
+
+                addLog(result.message, result.success ? 'success' : 'error', true);
+                (result.details || []).forEach(d => {
+                    let t = 'info';
+                    if (d.startsWith('✓')) t = 'success';
+                    else if (d.startsWith('✗')) t = 'error';
+                    addLog(d, t, true);
+                });
+                showToast(result.message, result.success ? 'success' : 'error');
+            } catch (error) {
+                addLog(`全部清除失败: ${error.message}`, 'error');
+                showToast(`全部清除失败: ${error.message}`, 'error');
+            } finally {
+                clearBtn.classList.remove('loading');
+                clearBtn.style.pointerEvents = '';
+                hideLoading();
+            }
+        }
+
+        function addLog(message, type = 'info', silent = false) {
+            const logArea = document.getElementById('logArea');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logArea.appendChild(entry);
+            logArea.scrollTop = logArea.scrollHeight;
+            
+            // 仅在显式需要时弹 toast；批量操作改为单条概要 toast，避免刷屏
+            if (!silent && (type === 'success' || type === 'error')) {
+                showToast(message, type);
+            }
+        }
+
+        function showLoading(text = '加载中...') {
+            document.getElementById('loadingOverlay').classList.add('active');
+            document.querySelector('.loading-text').textContent = text;
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        function showToast(message, type = 'info', duration = 4000) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            `;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'toastSlideOut 0.3s ease forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+
+        async function refreshData() {
+            const refreshBtn = document.querySelector('.header-actions .btn');
+            refreshBtn.classList.add('loading');
+            refreshBtn.style.pointerEvents = 'none';
+            
+            showLoading('正在刷新数据...');
+            addLog('正在刷新...', 'info');
+            await loadData();
+            addLog('刷新完成', 'success');
+            hideLoading();
+            
+            refreshBtn.classList.remove('loading');
+            refreshBtn.style.pointerEvents = '';
+        }
+
+        function toggleLog() {
+            document.getElementById('logSection').classList.toggle('collapsed');
+        }
+
+        document.getElementById('readmeModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // 标签系统事件委托
+        document.getElementById('tagDropdownList').addEventListener('change', function(e) {
+            const cb = e.target;
+            if (cb && cb.type === 'checkbox') {
+                if (cb.dataset.clearInverse === '1') {
+                    tagExcludeFilters.clear();
+                    excludeNoTag = false;
+                    updateTagFilterBtn();
+                    renderTagDropdownList();
+                    renderSkills();
+                } else if (cb.dataset.none === '1') {
+                    filterNoTag = cb.checked;
+                    updateTagFilterBtn();
+                    renderSkills();
+                } else {
+                    toggleTagFilter(cb.value, cb.checked);
+                }
+            }
+        });
+
+        document.getElementById('tagModalChips').addEventListener('click', function(e) {
+            const btn = e.target.closest('button[data-tag]');
+            if (btn) {
+                tagModalSelected.delete(btn.dataset.tag);
+                renderTagModalChips();
+                renderTagModalList();
+            }
+        });
+
+        document.getElementById('tagModalList').addEventListener('change', function(e) {
+            const cb = e.target;
+            if (cb && cb.type === 'radio') {
+                tagModalSelected = new Set([cb.value]);
+                renderTagModalChips();
+            }
+        });
+
+        document.getElementById('tagInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addTagFromInput();
+            }
+        });
+
+        document.getElementById('tagManageList').addEventListener('click', async function(e) {
+            const btn = e.target.closest('button[data-act]');
+            if (!btn) return;
+            const tag = btn.dataset.tag;
+            if (btn.dataset.act === 'del') {
+                openConfirmModal(
+                    '删除标签',
+                    `确定删除标签「${tag}」吗？将从所有 skill 移除。`,
+                    async () => {
+                        try {
+                            const res = await pywebview.api.delete_tag(tag);
+                            if (res.success && res.skill_tags) {
+                                skillTags = res.skill_tags;
+                                selectedTagFilters.delete(tag);
+                                updateTagFilterBtn();
+                                renderTagManageList();
+                                renderTagDropdownList();
+                                renderSkills();
+                            }
+                            addLog(res.message, res.success ? 'success' : 'error', true);
+                            showToast(res.message, res.success ? 'success' : 'error');
+                        } catch (err) {
+                            showToast('删除标签失败: ' + err.message, 'error');
+                        }
+                    },
+                    '删除'
+                );
+                return;
+            }
+            // 重命名：行内编辑
+            const row = btn.closest('.tag-manage-row');
+            const nameSpan = row.querySelector('.tag-manage-name');
+            const input = document.createElement('input');
+            input.className = 'search-input';
+            input.value = tag;
+            input.style.fontSize = '12px';
+            nameSpan.replaceWith(input);
+            input.focus();
+            input.select();
+            let done = false;
+            const commit = async (save) => {
+                if (done) return;
+                done = true;
+                const newName = input.value.trim().replace(/\|/g, '').slice(0, 30);
+                if (save && newName && newName !== tag) {
+                    try {
+                        const res = await pywebview.api.rename_tag(tag, newName);
+                        if (res.success && res.skill_tags) {
+                            skillTags = res.skill_tags;
+                            renderTagManageList();
+                            renderTagDropdownList();
+                            renderSkills();
+                        }
+                        addLog(res.message, res.success ? 'success' : 'error', true);
+                        showToast(res.message, res.success ? 'success' : 'error');
+                    } catch (err) {
+                        showToast('重命名标签失败: ' + err.message, 'error');
+                    }
+                } else {
+                    renderTagManageList();
+                }
+            };
+            input.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') { ev.preventDefault(); commit(true); }
+                else if (ev.key === 'Escape') { commit(false); }
+            });
+            input.addEventListener('blur', () => commit(false));
+        });
+
+        document.addEventListener('click', function(e) {
+            // 点击标签下拉外部时关闭
+            const tagFilter = document.getElementById('tagFilter');
+            if (tagFilter && !tagFilter.contains(e.target)) {
+                document.getElementById('tagDropdown').classList.remove('active');
+            }
+            if (!e.target.closest('.context-menu')) {
+                hideContextMenu();
+                hideAgentContextMenu();
+                hideProjectContextMenu();
+            }
+        });
+
+        // ---- 目录条目移动（智能体/项目列表间重新归类） ----
+        let moveEntryFrom = null;   // 当前所在列表: 'agents' | 'projects'
+        let moveEntryTo = 'agents'; // 目标列表
+        let moveEntryName = null;
+
+        function agentMenuMove() {
+            const index = contextMenuAgentIndex;
+            const entry = agents[index];
+            hideAgentContextMenu();
+            if (!entry) return;
+            openMoveEntryModal('agent', index);
+        }
+
+        function projectMenuMove() {
+            const index = contextMenuProjectIndex;
+            const entry = projects[index];
+            hideProjectContextMenu();
+            if (!entry) return;
+            openMoveEntryModal('project', index);
+        }
+
+        function openMoveEntryModal(mode, index) {
+            const entry = mode === 'agent' ? agents[index] : projects[index];
+            if (!entry) return;
+            moveEntryFrom = mode === 'agent' ? 'agents' : 'projects';
+            moveEntryTo = moveEntryFrom === 'agents' ? 'projects' : 'agents';
+            moveEntryName = entry.name;
+            document.getElementById('moveEntryInfo').textContent = `正在移动：${entry.name}（${entry.deploy_path || entry.path || ''}）`;
+            renderMoveEntryTabs();
+            document.getElementById('moveEntryModal').classList.add('active');
+        }
+
+        function closeMoveEntryModal() {
+            document.getElementById('moveEntryModal').classList.remove('active');
+            moveEntryFrom = null;
+            moveEntryTo = 'agents';
+            moveEntryName = null;
+        }
+
+        function switchMoveEntryTab(tab) {
+            moveEntryTo = tab;
+            renderMoveEntryTabs();
+        }
+
+        function renderMoveEntryTabs() {
+            document.querySelectorAll('#moveEntryModal .panel-tab').forEach(btn => {
+                const panel = btn.dataset.panel;
+                const label = panel === 'agents' ? '智能体skill目录' : '项目skill目录';
+                btn.textContent = label + (panel === moveEntryFrom ? '（当前）' : '');
+                btn.classList.toggle('active', panel === moveEntryTo);
+            });
+        }
+
+        async function confirmMoveEntry() {
+            if (!moveEntryFrom || !moveEntryName) return;
+            const name = moveEntryName;
+            const to = moveEntryTo;
+            closeMoveEntryModal();
+            try {
+                const result = await pywebview.api.move_entry(name, to);
+                if (result && result.success) {
+                    showToast(result.message, 'success');
+                    await loadData();
+                } else {
+                    showToast((result && result.message) || '移动失败', 'error');
+                }
+            } catch (e) {
+                showToast('移动失败: ' + e.message, 'error');
+            }
+        }
+
+        // ---- Skill 备注 ----
+        let noteSkillName = null;
+
+        async function openNoteModal(name) {
+            if (!name) return;
+            noteSkillName = name;
+            document.getElementById('noteModalTitle').textContent = `备注 - ${name}`;
+            const ta = document.getElementById('noteTextarea');
+            ta.value = '';
+            try {
+                const note = await pywebview.api.get_skill_note(name);
+                ta.value = note || '';
+            } catch (e) { ta.value = ''; }
+            document.getElementById('noteModal').classList.add('active');
+            ta.focus();
+        }
+
+        function openNoteModalFromContext() {
+            const skill = getTargetSkill();
+            hideContextMenu();
+            if (!skill) return;
+            openNoteModal(skill.name);
+        }
+
+        function closeNoteModal() {
+            document.getElementById('noteModal').classList.remove('active');
+            noteSkillName = null;
+        }
+
+        async function saveNote() {
+            if (!noteSkillName) return;
+            const name = noteSkillName;
+            const text = document.getElementById('noteTextarea').value;
+            closeNoteModal();
+            try {
+                const result = await pywebview.api.save_skill_note(name, text);
+                if (result && result.success) {
+                    showToast(result.message, 'success');
+                    await loadData();
+                } else {
+                    showToast((result && result.message) || '保存失败', 'error');
+                }
+            } catch (e) {
+                showToast('保存失败: ' + e.message, 'error');
+            }
+        }
+
+        document.addEventListener('keydown', function(e) {
+            // ESC 关闭弹窗和右键菜单
+            if (e.key === 'Escape') {
+                closeModal();
+                hideContextMenu();
+                hideAgentContextMenu();
+                hideProjectContextMenu();
+                closeMoveSkillModal();
+                closeMoveEntryModal();
+                closeNoteModal();
+                closeTagModal();
+                closeTagManageModal();
+            }
+            // Ctrl/Cmd + F 聚焦搜索框
+            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                e.preventDefault();
+                document.getElementById('searchBox').focus();
+            }
+            // Ctrl/Cmd + A 全选当前页签（在目标区域时）
+            if ((e.ctrlKey || e.metaKey) && e.key === 'a' && document.activeElement.closest('.agents-grid')) {
+                e.preventDefault();
+                selectAllCurrent();
+            }
+        });
+
+        // 左右面板分隔条：拖拽调整宽度（记忆到 localStorage）
+        (function initSplitter() {
+            const splitter = document.getElementById('splitter');
+            const sidebar = document.querySelector('.sidebar');
+            const main = document.querySelector('.main');
+            let dragging = false;
+
+            // 恢复上次宽度
+            try {
+                const saved = parseInt(localStorage.getItem('skillDeployerSidebarWidth'), 10);
+                if (saved >= 250 && saved <= 950) {
+                    sidebar.style.width = saved + 'px';
+                }
+            } catch (e) { /* localStorage 不可用时忽略 */ }
+
+            splitter.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                dragging = true;
+                splitter.classList.add('active');
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+            });
+
+            // 双击分隔条：恢复默认宽度 370px（并清除记忆的宽度）
+            splitter.addEventListener('dblclick', function() {
+                sidebar.style.width = '370px';
+                try {
+                    localStorage.setItem('skillDeployerSidebarWidth', '370');
+                } catch (e) { /* ignore */ }
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!dragging) return;
+                const rect = main.getBoundingClientRect();
+                let w = e.clientX - rect.left;
+                const minW = 250;          // 左侧最小 250px
+                const maxW = rect.width - 410; // 右侧内容区至少保留 410px
+                if (w < minW) w = minW;
+                if (w > maxW) w = maxW;
+                sidebar.style.width = w + 'px';
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (!dragging) return;
+                dragging = false;
+                splitter.classList.remove('active');
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                try {
+                    localStorage.setItem('skillDeployerSidebarWidth', sidebar.style.width.replace('px', ''));
+                } catch (e) { /* ignore */ }
+            });
+        })();
+
+        window.addEventListener('pywebviewready', loadData);
+    </script>
+</body>
+</html>

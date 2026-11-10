@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# 构建产物
+build/
+dist/
+
+# 本地测试目录
+.workbuddy/
+
+# 内部开发文档（上传 GitHub 前确认是否需要公开）
+MEMORY.md
+
+# 系统文件
+Thumbs.db
+.DS_Store
