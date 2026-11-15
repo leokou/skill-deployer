@@ -18,12 +18,25 @@ skill-deployer/
 ├── index.html       # 前端界面
 ├── 启动.bat         # 启动脚本
 ├── build-exe.bat    # 打包脚本
-├── icon.ico         # 应用图标
-├── ico.png          # 原始图标
+├── make_icon.py     # 图标生成器（多分辨率 icon.ico + ico.png）
+├── icon.ico         # 应用图标（10 帧 16→256，逐尺寸渲染）
+├── ico.png          # 图标 256×256 预览
 ├── README.md        # 使用说明
 ├── CLAUDE.md        # 本文件
 └── MEMORY.md        # 项目记忆
 ```
+
+### 图标生成
+
+```bash
+python make_icon.py     # 需 Pillow；重写 icon.ico + ico.png
+ie4uinit.exe -show      # 换图后刷新 Windows 图标缓存，否则桌面仍显示旧图
+```
+
+- 设计：浅色瓦片 + 蓝色「一拖三分发」——左侧主节点（中央 Skill 库）经总线分支到右侧三个目标节点（多个 Agent / 项目目录）；≤20px 省略连线只留「一大三小」，避免糊成色块
+- 逐尺寸独立超采样渲染（16/20/24/32/40/48/64/96/128/256），四档细节：tiny / small / medium / full
+- `icon.ico` 被 `skill-deployer.spec`、`build-exe.bat`、`启动.bat`（桌面快捷方式）共同引用，**替换文件即可全局生效**，不要改引用路径
+- 不要用 PIL 的 `save(format="ICO", sizes=...)`：它会把同一张图重复缩放，逐尺寸优化失效；`make_icon.py` 内手写 ICO 容器存 PNG 帧
 
 ## 编码规范
 
