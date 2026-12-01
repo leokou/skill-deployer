@@ -18,6 +18,7 @@ skill-deployer/
 ├── index.html       # 前端界面
 ├── 启动.bat         # 启动脚本
 ├── build-exe.bat    # 打包脚本
+├── dist/            # 打包产物（skill-deployer.exe）
 ├── make_icon.py     # 图标生成器（多分辨率 icon.ico + ico.png）
 ├── icon.ico         # 应用图标（10 帧 16→256，逐尺寸渲染）
 ├── ico.png          # 图标 256×256 预览
@@ -82,7 +83,7 @@ ie4uinit.exe -show      # 换图后刷新 Windows 图标缓存，否则桌面仍
 - 使用 PyInstaller 打包为单文件 exe
 - 使用 `--windowed` 参数隐藏控制台窗口
 - 使用 `--icon=icon.ico` 设置应用图标
-- 输出目录：`D:\Project\Tools\tool dist`（路径含空格，`--distpath` 必须加引号）
+- 输出目录：项目自身的 `dist` 目录（`--distpath "dist"`，脚本开头 `cd /d "%~dp0"`，产物落在 skill-deployer\dist，与仓库位置无关）
 - 打包命令：`build-exe.bat`
 - **EXE 是「快照」**：`index.html` 以 `--add-data` 打进 exe（运行时读 `sys._MEIPASS`），所以**前端改动也必须重新打包才会在 exe 中生效**。源码模式（`启动.bat`）下改前端只需重启进程
 - `启动.bat` / `build-exe.bat` 都会**自动探测带 pywebview 的解释器**（PATH 上的 `python` 常是托管 runtime，没有 pywebview/PyInstaller）：按 3.14→3.8 依次 `py -X.Y -c "import webview"` 探测，用 `pyw -X.Y` 无窗启动。改动这两个脚本后务必确认仍是 ASCII-only + CRLF
