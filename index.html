@@ -160,12 +160,14 @@
 
         .filter-tabs {
             display: flex;
+            flex-wrap: wrap;
             gap: 4px;
             margin-top: 12px;
         }
 
         .filter-tab {
-            flex: 1;
+            flex: 1 1 auto;
+            min-width: 52px;
             padding: 6px 12px;
             border: 1px solid var(--border);
             background: var(--bg);
@@ -669,11 +671,21 @@
             min-width: 0;
         }
 
+        .agent-name-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            margin-bottom: 2px;
+        }
+
         .agent-name {
             font-family: 'Fira Code', monospace;
             font-size: 12px;
             font-weight: 600;
-            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .agent-path {
@@ -686,7 +698,7 @@
 
         .agent-status {
             font-size: 10px;
-            margin-top: 4px;
+            flex-shrink: 0;
         }
 
         .agent-status.installed {
@@ -756,6 +768,149 @@
             width: 14px;
             height: 14px;
             stroke: var(--primary);
+        }
+
+        /* Agent 目录差异徽标：多出（红）/ 缺少（绿），点击查看明细 */
+        .agent-diff {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-width: 30px;
+            min-height: 24px;
+            height: 24px;
+            padding: 0 6px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-family: 'Fira Code', monospace;
+            font-size: 10px;
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .agent-diff:hover {
+            border-color: var(--cta);
+            background: var(--bg-secondary);
+        }
+
+        .agent-diff.empty {
+            color: var(--text-muted);
+            cursor: default;
+        }
+
+        .agent-diff.empty:hover {
+            border-color: var(--border);
+            background: var(--bg);
+        }
+
+        .agent-diff .diff-extra {
+            color: var(--error);
+            font-weight: 700;
+        }
+
+        .agent-diff .diff-missing {
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        /* 目录差异弹窗 */
+        .diff-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .diff-count {
+            font-family: 'Fira Code', monospace;
+            font-size: 10px;
+            border: 1px solid currentColor;
+            padding: 0 5px;
+            line-height: 16px;
+        }
+
+        .diff-section-action {
+            margin-left: auto;
+        }
+
+        .diff-list {
+            border: 1px solid var(--border);
+        }
+
+        .diff-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .diff-row:last-child {
+            border-bottom: none;
+        }
+
+        .diff-row-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .diff-row-name {
+            font-family: 'Fira Code', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 3px;
+            word-break: break-all;
+        }
+
+        .diff-row-path {
+            font-size: 10px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .diff-row-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .diff-row-actions .btn-sm {
+            min-height: 30px;
+            padding: 4px 10px;
+        }
+
+        @media (max-width: 900px) {
+            .agent-card { gap: 8px; padding: 12px; }
+            .agent-actions-right { gap: 5px; }
+            .agent-diff { min-width: 25px; padding: 0 4px; }
+        }
+
+        @media (max-width: 680px) {
+            #skillDiffModal .modal { width: calc(100vw - 24px) !important; }
+            #skillDiffModal .diff-row { align-items: flex-start; flex-direction: column; }
+            #skillDiffModal .diff-row-actions { flex-wrap: wrap; }
+        }
+
+        .diff-empty {
+            padding: 10px 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .diff-badge-link {
+            display: inline-block;
+            font-size: 9px;
+            font-weight: 400;
+            padding: 0 5px;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            vertical-align: 1px;
         }
 
         /* Footer */
@@ -1045,6 +1200,11 @@
             display: flex;
         }
 
+        /* 确认弹窗需盖在差异弹窗等其他弹窗之上（其 DOM 顺序更靠前） */
+        #confirmModal {
+            z-index: 1100;
+        }
+
         .modal {
             background: var(--bg);
             width: 700px;
@@ -1125,6 +1285,86 @@
             white-space: pre-wrap;
             word-break: break-word;
         }
+
+        /* README Markdown 渲染视图 */
+        #readmeModal .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        #readmeModal .modal-header .modal-title {
+            flex: 1;
+            min-width: 0;
+        }
+        /* Markdown 视图与源码均允许鼠标选取文字复制（WebView2 需显式声明） */
+        .md-view, .md-source {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .md-source pre {
+            font-family: 'Fira Code', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .md-view {
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text);
+            word-break: break-word;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .md-view > :first-child { margin-top: 0; }
+        .md-view h1, .md-view h2, .md-view h3, .md-view h4, .md-view h5, .md-view h6 {
+            line-height: 1.3;
+            margin: 20px 0 10px;
+            font-weight: 700;
+        }
+        .md-view h1 { font-size: 22px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+        .md-view h2 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+        .md-view h3 { font-size: 16px; }
+        .md-view h4 { font-size: 14px; }
+        .md-view h5, .md-view h6 { font-size: 13px; }
+        .md-view p { margin: 10px 0; }
+        .md-view ul, .md-view ol { margin: 10px 0; padding-left: 24px; }
+        .md-view li { margin: 4px 0; }
+        .md-view blockquote {
+            margin: 12px 0;
+            padding: 6px 12px;
+            border-left: 3px solid var(--cta);
+            background: var(--bg-secondary);
+            color: var(--text-muted);
+        }
+        .md-view blockquote p { margin: 4px 0; }
+        .md-view code {
+            font-family: 'Fira Code', monospace;
+            font-size: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 1px 4px;
+        }
+        .md-view pre {
+            margin: 12px 0;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        .md-view pre code { background: none; border: none; padding: 0; }
+        .md-view a { color: var(--cta); text-decoration: none; }
+        .md-view a:hover { text-decoration: underline; }
+        .md-view table { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 12px; }
+        .md-view th, .md-view td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+        .md-view th { background: var(--bg-secondary); font-weight: 700; }
+        .md-view hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+        .md-view img { max-width: 100%; }
 
         /* Context Menu */
         .context-menu {
@@ -1255,19 +1495,19 @@
                 <span class="title">SKILL一键部署</span>
             </div>
             <div class="header-actions">
-                <button class="btn btn-sm" onclick="openSettings()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:4px">
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
-                    </svg>
-                    设置
-                </button>
                 <button class="btn btn-sm" onclick="refreshData()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:4px">
                         <path d="M23 4v6h-6M1 20v-6h6"/>
                         <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
                     </svg>
                     刷新
+                </button>
+                <button class="btn btn-sm" onclick="openSettings()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:middle;margin-right:4px">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                    </svg>
+                    设置
                 </button>
             </div>
         </header>
@@ -1294,6 +1534,8 @@
                     <div class="filter-tabs">
                         <button class="filter-tab active" data-filter="all" onclick="setFilter('all')">全部</button>
                         <button class="filter-tab" data-filter="favorites" onclick="setFilter('favorites')">收藏</button>
+                        <button class="filter-tab" data-filter="self" onclick="setFilter('self')">自研</button>
+                        <button class="filter-tab" data-filter="third" onclick="setFilter('third')">第三方</button>
                         <div class="tag-filter" id="tagFilter">
                             <button class="tag-filter-btn" id="tagFilterBtn" onclick="toggleTagDropdown(event)">标签 ▾</button>
                             <div class="tag-dropdown" id="tagDropdown">
@@ -1376,6 +1618,8 @@
         <div class="modal" style="width: 766px; max-height: calc(80vh + 66px);">
             <div class="modal-header">
                 <div class="modal-title" id="modalTitle">README</div>
+                <button class="btn btn-sm" onclick="copyReadme()" title="复制完整 Markdown 内容">复制</button>
+                <button class="btn btn-sm" id="readmeViewBtn" onclick="toggleReadmeView()" title="查看 Markdown 源码">源码</button>
                 <button class="modal-close" onclick="closeModal()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M18 6L6 18M6 6l12 12"/>
@@ -1383,7 +1627,7 @@
                 </button>
             </div>
             <div class="modal-body">
-                <pre id="modalContent"></pre>
+                <div id="modalContent" class="md-view"></div>
             </div>
         </div>
     </div>
@@ -1400,7 +1644,7 @@
                 </button>
             </div>
             <div class="modal-body" style="display: flex; flex-direction: column; padding: 20px;">
-                <textarea id="noteTextarea" rows="30" placeholder="输入备注信息..." style="flex: 1; width: 100%; box-sizing: border-box; font-family: 'Fira Code', monospace; font-size: 12px; line-height: 1.6; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 12px;"></textarea>
+                <textarea id="noteTextarea" rows="30" placeholder="输入备注信息..." style="flex: 1; width: 100%; box-sizing: border-box; font-family: 'Fira Code', monospace; font-size: 14px; line-height: 1.6; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid #EDEDED; outline: none; padding: 12px; transition: border-color 0.2s;" onfocus="this.style.borderColor='#D5D5D5'" onblur="this.style.borderColor='#EDEDED'"></textarea>
                 <p id="noteSkillName" style="font-size: 11px; color: var(--text-muted); margin: 10px 0 0 0; font-family: 'Fira Code', monospace;"></p>
             </div>
             <div class="modal-header" style="border-top: 1px solid var(--border); border-bottom: none; justify-content: flex-end;">
@@ -1685,6 +1929,28 @@
         </div>
     </div>
 
+    <!-- Skill Diff Modal（Agent/项目目录 vs 源目录差异） -->
+    <div id="skillDiffModal" class="modal-overlay">
+        <div class="modal" style="width: 780px;">
+            <div class="modal-header">
+                <div class="modal-title" id="skillDiffTitle">目录差异</div>
+                <button class="modal-close" onclick="closeSkillDiffModal()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" id="skillDiffBody"></div>
+            <div class="modal-header" style="border-top: 1px solid var(--border); border-bottom: none; justify-content: space-between;">
+                <span id="skillDiffFooter" style="font-size: 11px; color: var(--text-muted);"></span>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-sm" onclick="refreshSkillDiffData()">刷新</button>
+                    <button class="btn btn-sm" onclick="closeSkillDiffModal()">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Context Menu -->
     <div id="contextMenu" class="context-menu">
         <div class="context-menu-item" onclick="toggleFavorite()">
@@ -1862,6 +2128,8 @@ let editingTargetBuiltin = false;
         let filterNoTag = false;
         let tagExcludeFilters = new Set();
         let excludeNoTag = false;   // 下拉反查：是否排除「无标签」skill
+        let skillDiffTarget = null; // { panel, name }
+        let skillDiffData = null;
 
         async function loadData() {
             showLoading('正在加载数据...');
@@ -1920,6 +2188,10 @@ let editingTargetBuiltin = false;
 
         function escapeAttr(s) {
             return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function escapeJsArg(s) {
+            return JSON.stringify(String(s)).replace(/</g, '\\u003c').replace(/'/g, '\\u0027');
         }
 
         function tagColor(tag) {
@@ -2240,6 +2512,11 @@ let editingTargetBuiltin = false;
                 if (currentFilter === 'favorites') {
                     return favorites.has(actualName);
                 }
+                if (currentFilter === 'self' || currentFilter === 'third') {
+                    const originTag = currentFilter === 'self' ? '自研' : '第三方';
+                    const tags = skillTags[actualName] || skillTags[skill.name] || [];
+                    return tags.includes(originTag);
+                }
                 if (selectedTagFilters.size > 0 || filterNoTag) {
                     const tags = skillTags[skill.name] || [];
                     let hit = false;
@@ -2264,7 +2541,10 @@ let editingTargetBuiltin = false;
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                         </svg>
-                        <p>${currentFilter === 'favorites' ? '暂无收藏的 skill<br>点击 ⭐ 收藏 skill' : '未找到匹配的 skill'}</p>
+                        <p>${currentFilter === 'favorites' ? '暂无收藏的 skill<br>点击 ⭐ 收藏 skill'
+                            : currentFilter === 'self' ? '暂无「自研」skill'
+                            : currentFilter === 'third' ? '暂无「第三方」skill'
+                            : '未找到匹配的 skill'}</p>
                     </div>
                 `;
                 return;
@@ -2294,7 +2574,7 @@ let editingTargetBuiltin = false;
                             ${renderSkillTagBadges(skill.name)}
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
-                            ${skill.has_note ? `<button class="skill-view-btn" title="备注" style="padding: 4px; display: flex; align-items: center; justify-content: center;" onclick="event.stopPropagation(); openNoteModal('${skill.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button>` : ''}
+                            <button class="skill-view-btn" title="${skill.note_preview ? skill.note_preview.replace(/"/g, '&quot;') : '写备注：一句话说明功能与使用场景'}" style="padding: 4px; display: flex; align-items: center; justify-content: center; opacity: ${skill.has_note ? '1' : '0.55'};" onclick="event.stopPropagation(); openNoteModal('${skill.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button>
                             <button class="skill-view-btn" title="查看" style="padding: 4px; display: flex; align-items: center; justify-content: center;" onclick="event.stopPropagation(); showReadme('${skill.name}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
                         </div>
                     </div>
@@ -2302,6 +2582,205 @@ let editingTargetBuiltin = false;
             }).join('');
             
             updateFooter();
+        }
+
+        function renderAgentDiffBadge(entry, panel, index) {
+            const extra = Number(entry.diff_extra || 0);
+            const missing = Number(entry.diff_missing || 0);
+            // 与源目录一致（红绿均为 0）时不显示数字徽标，仅出现差异才渲染
+            if (!extra && !missing) return '';
+            const tip = `与源目录差异：多出 ${extra} 个（红），缺少 ${missing} 个（绿）。点击查看明细`;
+            return `<button class="agent-diff" onclick="event.stopPropagation(); openSkillDiffModal('${panel}', ${index})" title="${tip}" aria-label="${tip}">
+                ${extra ? `<span class="diff-extra">+${extra}</span>` : ''}
+                ${missing ? `<span class="diff-missing">-${missing}</span>` : ''}
+            </button>`;
+        }
+
+        function openSkillDiffModal(panel, index) {
+            const items = panel === 'agents' ? agents : projects;
+            const entry = items[index];
+            if (!entry) return;
+            skillDiffTarget = { panel, name: entry.name };
+            skillDiffData = null;
+            document.getElementById('skillDiffTitle').textContent = `${entry.name} · Skill 目录差异`;
+            document.getElementById('skillDiffBody').innerHTML = '<div class="diff-empty">正在读取目录差异…</div>';
+            document.getElementById('skillDiffFooter').textContent = `Agent 目录：${entry.deploy_path || entry.path}`;
+            document.getElementById('skillDiffModal').classList.add('active');
+            loadSkillDiff();
+        }
+
+        function closeSkillDiffModal() {
+            document.getElementById('skillDiffModal').classList.remove('active');
+            skillDiffTarget = null;
+            skillDiffData = null;
+        }
+
+        async function refreshSkillDiffData() {
+            if (!skillDiffTarget) return;
+            await loadSkillDiff();
+        }
+
+        async function loadSkillDiff() {
+            const target = skillDiffTarget;
+            if (!target) return;
+            const body = document.getElementById('skillDiffBody');
+            body.innerHTML = '<div class="diff-empty">正在读取目录差异…</div>';
+            try {
+                const result = await pywebview.api.get_agent_skill_diff(target.name);
+                if (!skillDiffTarget || skillDiffTarget.name !== target.name) return;
+                if (!result.success) {
+                    body.innerHTML = `<div class="diff-empty">${escapeHtml(result.message || '读取失败')}</div>`;
+                    return;
+                }
+                skillDiffData = result;
+                document.getElementById('skillDiffFooter').textContent = `Agent 目录：${result.deploy_path} · 源目录：${result.source_path}`;
+                renderSkillDiff();
+                const refreshedEntry = (target.panel === 'agents' ? agents : projects).find(item => item.name === target.name);
+                if (refreshedEntry) {
+                    document.getElementById('skillDiffTitle').textContent = `${target.name} · 多出 ${result.extra.length} / 缺少 ${result.missing.length}`;
+                }
+            } catch (error) {
+                if (skillDiffTarget && skillDiffTarget.name === target.name) {
+                    body.innerHTML = `<div class="diff-empty">读取差异失败：${escapeHtml(error.message)}</div>`;
+                }
+            }
+        }
+
+        function renderSkillDiff() {
+            if (!skillDiffData) return;
+            const { extra = [], missing = [] } = skillDiffData;
+            const renderRows = (items, kind) => {
+                if (!items.length) return '<div class="diff-empty">无</div>';
+                return `<div class="diff-list">${items.map(item => {
+                    const name = escapeHtml(item.name);
+                    const path = escapeHtml(item.path);
+                    const openPath = escapeJsArg(item.open_path || item.path);
+                    let actions = `<button class="btn btn-sm" onclick='openDiffFolder(${openPath})'>打开文件夹</button>`;
+                    if (kind === 'extra') {
+                        actions += `<button class="btn btn-sm" onclick='copyText(${escapeJsArg(item.name)}, "插件名")'>复制</button>`;
+                        if (!item.is_link) {
+                            actions += `<button class="btn btn-sm btn-primary" onclick='migrateExtraSkill(${escapeJsArg(item.name)})'>迁移</button>`;
+                        }
+                        actions += `<button class="btn btn-sm btn-danger" onclick='deleteExtraSkill(${escapeJsArg(item.name)})'>删除</button>`;
+                    } else {
+                        actions += `<button class="btn btn-sm btn-primary" onclick='deployMissingSkill(${escapeJsArg(item.name)}, "symlink", this)'>部署符号链接</button>`;
+                        actions += `<button class="btn btn-sm" onclick='deployMissingSkill(${escapeJsArg(item.name)}, "copy", this)'>部署硬链接</button>`;
+                    }
+                    return `<div class="diff-row">
+                        <div class="diff-row-info">
+                            <div class="diff-row-name">${name}</div>
+                            <div class="diff-row-path" title="${escapeAttr(item.path)}">${path}</div>
+                        </div>
+                        <div class="diff-row-actions">${actions}</div>
+                    </div>`;
+                }).join('')}</div>`;
+            };
+
+            document.getElementById('skillDiffBody').innerHTML = `
+                <section>
+                    <div class="diff-section-title"><span class="diff-extra">多出（仅 Agent 有）</span><span class="diff-count diff-extra">${extra.length}</span>
+                        ${extra.length ? `<button class="btn btn-sm diff-section-action" onclick='copyAllExtra()'>复制全部多出</button>` : ''}
+                    </div>
+                    ${renderRows(extra, 'extra')}
+                </section>
+                <section style="margin-top: 20px;">
+                    <div class="diff-section-title"><span class="diff-missing">缺少（仅源目录有）</span><span class="diff-count diff-missing">${missing.length}</span>
+                        ${missing.length ? `<button class="btn btn-sm diff-section-action" onclick='copyAllMissing()'>复制全部缺少</button>` : ''}
+                    </div>
+                    ${renderRows(missing, 'missing')}
+                </section>`;
+        }
+
+        async function openDiffFolder(path) {
+            try {
+                const ok = await pywebview.api.open_folder(path);
+                if (!ok) showToast('文件夹不存在或无法打开', 'error');
+            } catch (error) {
+                showToast(`打开文件夹失败：${error.message}`, 'error');
+            }
+        }
+
+        function migrateExtraSkill(name) {
+            if (!skillDiffTarget || !name) return;
+            const target = skillDiffTarget.name;
+            openConfirmModal('迁移 Skill',
+                `将「${name}」从 ${target} 剪切到 Skills 源目录，并在原位置建立符号链接。继续吗？`,
+                async () => {
+                    showLoading(`正在迁移 ${name}…`);
+                    try {
+                        const result = await pywebview.api.migrate_skill_to_source(target, name);
+                        showToast(result.message, result.success ? 'success' : 'error');
+                        if (result.success) {
+                            await loadData();
+                            await loadSkillDiff();
+                        }
+                    } catch (error) {
+                        showToast(`迁移失败：${error.message}`, 'error');
+                    } finally {
+                        hideLoading();
+                    }
+                }, '迁移', false);
+        }
+
+        function copyAllExtra() {
+            copyAllNames('extra', '多出');
+        }
+
+        function copyAllMissing() {
+            copyAllNames('missing', '缺少');
+        }
+
+        function copyAllNames(kind, label) {
+            const items = skillDiffData && skillDiffData[kind];
+            if (!items || !items.length) return;
+            // 每行一个插件名，便于粘贴到文本/表格
+            const text = items.map(item => item.name).join('\n');
+            copyText(text, `全部 ${items.length} 个${label}插件名`);
+        }
+
+        function deleteExtraSkill(name) {
+            if (!skillDiffTarget || !name) return;
+            const target = skillDiffTarget.name;
+            openConfirmModal('删除 Skill',
+                `确定删除 ${target} 中的「${name}」吗？\n实体目录将被永久删除、不可恢复；符号链接仅删除链接本身，不影响源目录。`,
+                async () => {
+                    showLoading(`正在删除 ${name}…`);
+                    try {
+                        const result = await pywebview.api.delete_skill_from_target(target, name);
+                        showToast(result.message, result.success ? 'success' : 'error');
+                        if (result.success) {
+                            await loadData();
+                            await loadSkillDiff();
+                        }
+                    } catch (error) {
+                        showToast(`删除失败：${error.message}`, 'error');
+                    } finally {
+                        hideLoading();
+                    }
+                }, '删除', true);
+        }
+
+        function deployMissingSkill(name, method, button) {
+            if (!skillDiffTarget || !name) return;
+            const target = skillDiffTarget.name;
+            const label = method === 'copy' ? '硬链接（完整复制）' : '符号链接';
+            openConfirmModal('部署 Skill',
+                `将「${name}」以${label}方式部署到 ${target}？`,
+                async () => {
+                    if (button) button.disabled = true;
+                    try {
+                        const result = await pywebview.api.deploy_skill_to_target(target, name, method);
+                        showToast(result.message, result.success ? 'success' : 'error');
+                        if (result.success) {
+                            await loadData();
+                            await loadSkillDiff();
+                        }
+                    } catch (error) {
+                        showToast(`部署失败：${error.message}`, 'error');
+                    } finally {
+                        if (button) button.disabled = false;
+                    }
+                }, '部署', false);
         }
 
         function renderAgents() {
@@ -2331,13 +2810,14 @@ let editingTargetBuiltin = false;
                         </svg>
                     </div>
                     <div class="agent-info">
-                        <div class="agent-name">${agent.name}</div>
-                        <div class="agent-path" title="${agent.deploy_path || agent.path}">${agent.deploy_path || agent.path}</div>
-                        <div class="agent-status ${agent.exists ? 'installed' : 'not-found'}">
-                            ${agent.exists ? '已安装' : '未找到（部署时自动创建）'}
+                        <div class="agent-name-row">
+                            <span class="agent-name">${agent.name}</span>
+                            <span class="agent-status ${agent.exists ? 'installed' : 'not-found'}">${agent.exists ? '已安装' : '未找到（部署时自动创建）'}</span>
                         </div>
+                        <div class="agent-path" title="${agent.deploy_path || agent.path}">${agent.deploy_path || agent.path}</div>
                     </div>
                     <div class="agent-actions-right">
+                        ${renderAgentDiffBadge(agent, 'agents', index)}
                         <div class="agent-checkbox ${selectedAgents.has(agent.name) ? 'checked' : ''}" 
                              onclick="toggleAgent('${agent.name}')">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
@@ -2383,13 +2863,14 @@ let editingTargetBuiltin = false;
                         </svg>
                     </div>
                     <div class="agent-info">
-                        <div class="agent-name">${proj.name}</div>
-                        <div class="agent-path" title="${proj.deploy_path || proj.path}">${proj.deploy_path || proj.path}</div>
-                        <div class="agent-status ${proj.exists ? 'installed' : 'not-found'}">
-                            ${proj.exists ? '已安装' : '未找到（部署时自动创建）'}
+                        <div class="agent-name-row">
+                            <span class="agent-name">${proj.name}</span>
+                            <span class="agent-status ${proj.exists ? 'installed' : 'not-found'}">${proj.exists ? '已安装' : '未找到（部署时自动创建）'}</span>
                         </div>
+                        <div class="agent-path" title="${proj.deploy_path || proj.path}">${proj.deploy_path || proj.path}</div>
                     </div>
                     <div class="agent-actions-right">
+                        ${renderAgentDiffBadge(proj, 'projects', index)}
                         <div class="agent-checkbox ${selectedProjects.has(proj.name) ? 'checked' : ''}"
                              onclick="toggleProject('${proj.name}')">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
@@ -2889,10 +3370,162 @@ let editingTargetBuiltin = false;
             renderSkills();
         }
 
+        // ---------- 轻量 Markdown 渲染（离线单文件，无外部依赖） ----------
+        let readmeRaw = '';
+        let readmeView = 'rendered';
+
+        function mdInline(text) {
+            // 先转义，再处理行内标记；代码内容用占位符保护，避免被其它规则二次处理
+            const codeSpans = [];
+            let s = String(text).replace(/`([^`]+)`/g, (m, code) => {
+                codeSpans.push(code);
+                return '\u0000CODE' + (codeSpans.length - 1) + '\u0000';
+            });
+            s = escapeHtml(s);
+            s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) =>
+                `<img src="${escapeAttr(url)}" alt="${escapeAttr(alt)}">`);
+            s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, url) =>
+                `<a href="${escapeAttr(url)}" target="_blank" rel="noopener">${label}</a>`);
+            s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            s = s.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+            s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+            s = s.replace(/\u0000CODE(\d+)\u0000/g, (m, i) => `<code>${escapeHtml(codeSpans[Number(i)])}</code>`);
+            return s;
+        }
+
+        function renderMarkdown(md) {
+            const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+            const out = [];
+            const codeBlocks = [];
+            let inCode = false;
+            let codeBuf = [];
+            let listType = null;
+            let para = [];
+            let quote = [];
+
+            const flushPara = () => {
+                if (para.length) {
+                    out.push('<p>' + mdInline(para.join(' ')) + '</p>');
+                    para = [];
+                }
+            };
+            const flushQuote = () => {
+                if (quote.length) {
+                    out.push('<blockquote>' + renderMarkdown(quote.join('\n')) + '</blockquote>');
+                    quote = [];
+                }
+            };
+            const closeList = () => {
+                if (listType) { out.push('</' + listType + '>'); listType = null; }
+            };
+            const flushAll = () => { flushPara(); flushQuote(); closeList(); };
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (inCode) {
+                    if (/^```/.test(line.trim())) {
+                        codeBlocks.push(codeBuf.join('\n'));
+                        out.push('\u0000PRE' + (codeBlocks.length - 1) + '\u0000');
+                        inCode = false;
+                        codeBuf = [];
+                    } else {
+                        codeBuf.push(line);
+                    }
+                    continue;
+                }
+                if (/^```/.test(line.trim())) {
+                    flushAll();
+                    inCode = true;
+                    continue;
+                }
+                const q = line.match(/^>\s?(.*)$/);
+                if (q) {
+                    flushPara(); closeList();
+                    quote.push(q[1]);
+                    continue;
+                }
+                flushQuote();
+                if (!line.trim()) { flushAll(); continue; }
+
+                const h = line.match(/^(#{1,6})\s+(.*)$/);
+                if (h) {
+                    flushAll();
+                    const lv = h[1].length;
+                    out.push(`<h${lv}>${mdInline(h[2])}</h${lv}>`);
+                    continue;
+                }
+                if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
+                    flushAll(); out.push('<hr>'); continue;
+                }
+                // 表格：当前行含 | 且下一行是分隔行
+                if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:\-|]+\|?\s*$/.test(lines[i + 1]) && lines[i + 1].includes('-')) {
+                    flushAll();
+                    const cells = (row) => row.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+                    const head = cells(line);
+                    i++; // 跳过分隔行
+                    let html = '<table><thead><tr>' + head.map(c => `<th>${mdInline(c)}</th>`).join('') + '</tr></thead><tbody>';
+                    while (i + 1 < lines.length && lines[i + 1].includes('|') && lines[i + 1].trim()) {
+                        i++;
+                        html += '<tr>' + cells(lines[i]).map(c => `<td>${mdInline(c)}</td>`).join('') + '</tr>';
+                    }
+                    html += '</tbody></table>';
+                    out.push(html);
+                    continue;
+                }
+                const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+                const ol = line.match(/^\s*\d+\.\s+(.*)$/);
+                if (ul || ol) {
+                    flushPara();
+                    const type = ul ? 'ul' : 'ol';
+                    if (listType !== type) { closeList(); out.push(`<${type}>`); listType = type; }
+                    out.push('<li>' + mdInline((ul || ol)[1]) + '</li>');
+                    continue;
+                }
+                closeList();
+                para.push(line.trim());
+            }
+            flushAll();
+            if (inCode && codeBuf.length) {
+                codeBlocks.push(codeBuf.join('\n'));
+                out.push('\u0000PRE' + (codeBlocks.length - 1) + '\u0000');
+            }
+            return out.join('\n').replace(/\u0000PRE(\d+)\u0000/g,
+                (m, i) => `<pre><code>${escapeHtml(codeBlocks[Number(i)])}</code></pre>`);
+        }
+
+        function setReadmeView(mode) {
+            readmeView = mode;
+            const el = document.getElementById('modalContent');
+            const btn = document.getElementById('readmeViewBtn');
+            if (mode === 'source') {
+                el.className = 'md-source';
+                el.innerHTML = '<pre>' + escapeHtml(readmeRaw) + '</pre>';
+                btn.textContent = '视图';
+                btn.title = '查看渲染后的 Markdown';
+            } else {
+                el.className = 'md-view';
+                el.innerHTML = renderMarkdown(readmeRaw);
+                btn.textContent = '源码';
+                btn.title = '查看 Markdown 源码';
+            }
+        }
+
+        function toggleReadmeView() {
+            // 根据当前模式切换：渲染视图 -> 源码，源码 -> 渲染视图
+            setReadmeView(readmeView === 'source' ? 'rendered' : 'source');
+        }
+
+        function copyReadme() {
+            if (!readmeRaw) { showToast('没有可复制的内容', 'error'); return; }
+            copyText(readmeRaw, 'README 内容');
+        }
+
         async function showReadme(name) {
             const content = await pywebview.api.get_skill_readme(name);
+            readmeRaw = content || '';
             document.getElementById('modalTitle').textContent = name;
-            document.getElementById('modalContent').textContent = content;
+            readmeView = 'rendered';
+            setReadmeView('rendered');
             document.getElementById('readmeModal').classList.add('active');
         }
 
@@ -3454,7 +4087,8 @@ let editingTargetBuiltin = false;
         }
 
         async function refreshData() {
-            const refreshBtn = document.querySelector('.header-actions .btn');
+            // 按 onclick 精确定位刷新按钮，避免依赖按钮排列顺序
+            const refreshBtn = document.querySelector('.header-actions button[onclick="refreshData()"]');
             refreshBtn.classList.add('loading');
             refreshBtn.style.pointerEvents = 'none';
             

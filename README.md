@@ -56,11 +56,17 @@
 
 - **目录卡片移动 / Move directory entries**: 右侧面板卡片右键，把条目在「智能体 / 项目」两个列表间重新归类（仅改归类，不动磁盘文件）。Right-click a card in the right panel to reclassify it between the Agent and Project lists (reclassification only — files on disk are untouched).
 
+- **Agent Skill 差异治理 / Agent skill diff management**: 右侧 Agent/项目卡片在勾选框前显示差异计数：红色「多出」(+N)、绿色「缺少」(-M)；**与源目录一致时不显示数字**，点击计数弹出明细。弹窗分「多出（仅 Agent 有）/ 缺少（仅源目录有）」两栏，每行可「复制插件名 / 打开文件夹」，多出的实体目录可「迁移」（剪切到源目录并在 Agent 原位建符号链接）或「删除」（不动源目录），缺少项可「部署符号链接 / 部署硬链接」；两栏标题行各有「复制全部」按钮（每行一个名字）。所有确认使用应用内弹窗，无系统原生弹窗。
+- **Agent Skill diff management**: Each Agent/project card shows red extra (+N) and green missing (-M) counts before its checkbox — **no number is shown when the directory matches the source**. Click to open a detail modal split into "Extra (Agent only)" / "Missing (source only)". Each row offers "Copy name / Open folder"; extra physical skills can be "Migrated" (moved into the source library with a symlink left in place) or "Deleted" (source untouched); missing skills can be deployed as symlinks or full copies. Each section header has a "Copy all" button. All confirmations use in-app dialogs, never native ones.
+
 - **Skill 移动 / Move skills**: 右键 skill 可将它从源目录剪切到所选目标的 skills 目录。Right-click a skill to move it from the source directory into a selected target's skills directory.
 
-- **Skill 备注 / Skill notes**: 右键「备注」或列表「查看」旁的备注按钮，查看 / 编辑备注。Right-click → "Notes", or use the notes button next to "View" to read / edit notes.
+- **Skill 备注 / Skill notes**: 每个 skill 列表项都有「笔」图标（有备注时实心、无备注时半透明），悬浮显示备注，点击查看 / 编辑。已为全部 63 个 skill 预置大白话的一句话说明（干什么 / 有什么功能 / 什么场景用）。Right-click → "Notes", or the always-visible pencil icon on each skill row to read / edit notes; all 63 skills come pre-filled with a plain-language one-liner (what it does / what it includes / when to use it).
+
+- **README 预览 / README preview**: 点「查看」默认以 Markdown 渲染视图打开（标题、列表、表格、代码块、链接等），头部「复制」复制原文，「源码 / 视图」按钮可来回切换，视图内文字可选中复制。Clicking "View" opens a rendered Markdown view (headings, lists, tables, code blocks, links); "Copy" copies the raw Markdown, and the "Source / View" button toggles both ways with selectable text.
 
 - **收藏管理 / Favorites**: ⭐ 收藏常用 Skill，快速筛选。Star frequently used Skills for quick filtering.
+- **来源筛选 / Origin filter**: 搜索框上方「全部 / 收藏 / 自研 / 第三方」四个页签一键切换，按 skill 的「自研 / 第三方」标签过滤（可与标签下拉叠加）。Four tabs — All / Favorites / Self-developed / Third-party — switch instantly; the last two filter by the corresponding skill tag and can be combined with the tag dropdown.
 
 - **自定义配置 / Custom configuration**: 支持自定义 Agent、自定义项目目录、自定义 Skill 源目录。Supports custom agents, custom project directories, and a custom Skill source directory.
 
@@ -74,8 +80,6 @@
 | WorkBuddy | `~/.workbuddy/skills` |
 | TRAE WorkCN | `~/.trae/skills` |
 | Trae CN | `~/.trae-cn/skills` |
-| CodeBuddy | `~/.codebuddy/skills` |
-| Reasonix | `~/.reasonix/skills` |
 
 ## 环境要求 / Requirements
 
@@ -123,6 +127,10 @@ Or simply double-click `启动.bat` in the project root.
    Right-click an agent / project card to add / edit / move / remove / open its directory; hidden built-in agents can be restored in Settings.
 6. 部署结果以单条概要提示弹出；底部日志默认收起，点击「日志」表头展开查看明细
    Deployment results pop up as a single summary toast; the bottom log is collapsed by default — click the "Log" header to expand details.
+7. 点 skill 行的「笔」查看 / 编辑一句话备注；点「查看」打开 Markdown 预览，用「源码 / 视图」切换、「复制」复制原文
+   Click the pencil on a skill row to read / edit its one-line note; click "View" for the Markdown preview, toggle with "Source / View" and copy the raw text with "Copy".
+8. 右侧卡片勾选框前的红绿数字可点开差异弹窗，逐项迁移 / 删除 / 部署，或用「复制全部」批量复制名字
+   Click the red/green diff number before an agent card to open the detail modal — migrate / delete / deploy individual skills, or use "Copy all" to batch-copy names.
 
 ### 快捷键 / Shortcuts
 
@@ -144,6 +152,7 @@ All configuration is stored under the user directory `~/.skill-deployer/`.
 | `projects.json` | 项目 skill 目录配置 / Project skills directory configuration |
 | `favorites.json` | 收藏列表 / Favorites list |
 | `skill_tags.json` | Skill 标签数据 / Skill tag data |
+| `notes.json` | Skill 备注（含每个 skill 的一句话功能说明）/ Skill notes (one-line description per skill) |
 
 ## 技术架构 / Architecture
 

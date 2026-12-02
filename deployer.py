@@ -59,18 +59,6 @@ AGENTS = [
         "path": os.path.expanduser("~/.trae-cn/skills").replace("/", os.sep),
         "type": "trae-cn"
     },
-    {
-        "name": "CodeBuddy",
-        "icon": "👨‍💻",
-        "path": os.path.expanduser("~/.codebuddy/skills").replace("/", os.sep),
-        "type": "codebuddy"
-    },
-    {
-        "name": "Reasonix",
-        "icon": "🧠",
-        "path": os.path.expanduser("~/.reasonix/skills").replace("/", os.sep),
-        "type": "reasonix"
-    },
 ]
 
 # 源目录（母体）：Leo Skill Library
@@ -518,7 +506,7 @@ class SkillDeployerAPI:
         except Exception as e:
             return {"success": False, "message": f"更新失败: {str(e)}"}
 
-    def _scan_projects(self) -> List[Dict[str, Any]]:
+    def _scan_projects(self, source_names: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """扫描所有项目 skills 目录"""
         projects = []
         for proj in self.projects:
@@ -530,6 +518,7 @@ class SkillDeployerAPI:
                 "path": proj["path"],
                 "deploy_path": str(deploy_path),
                 "exists": deploy_path.exists(),
+                **self._diff_badge(deploy_path, source_names),
                 "custom": True
             })
         return projects
@@ -707,8 +696,10 @@ class SkillDeployerAPI:
     def get_skills_and_agents(self) -> Dict[str, Any]:
         """获取所有skills、agents和项目目录信息"""
         skills = self._scan_skills()
-        agents = self._scan_agents()
-        projects = self._scan_projects()
+        # 源目录扫描一次，供所有 Agent/项目的差异计数复用
+        source_names = self._scan_dir_skill_names(self.claude_skills_path)
+        agents = self._scan_agents(source_names)
+        projects = self._scan_projects(source_names)
         return {
             "skills": skills,
             "agents": agents,
@@ -728,7 +719,7 @@ class SkillDeployerAPI:
         
         # 扫描用户skills
         for item in self.claude_skills_path.iterdir():
-            if item.is_dir() and not item.name.startswith('.'):
+            if item.is_dir() and self._is_skill_dir_name(item.name):
                 skill_md = item / "SKILL.md"
                 readme_md = item / "README.md"
                 if skill_md.exists():
@@ -736,14 +727,16 @@ class SkillDeployerAPI:
                         "name": item.name,
                         "path": str(item),
                         "description": self._extract_description(skill_md),
-                        "has_note": bool(self.notes.get(item.name, "").strip())
+                        "has_note": bool(self.notes.get(item.name, "").strip()),
+                        "note_preview": self.notes.get(item.name, "")[:200]
                     })
                 elif readme_md.exists():
                     skills.append({
                         "name": item.name,
                         "path": str(item),
                         "description": self._extract_description(readme_md),
-                        "has_note": bool(self.notes.get(item.name, "").strip())
+                        "has_note": bool(self.notes.get(item.name, "").strip()),
+                        "note_preview": self.notes.get(item.name, "")[:200]
                     })
         
         # 扫描系统skills
@@ -814,7 +807,7 @@ class SkillDeployerAPI:
             pass
         return "无描述"
     
-    def _scan_agents(self) -> List[Dict[str, Any]]:
+    def _scan_agents(self, source_names: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """扫描所有agents"""
         agents = []
         
@@ -833,6 +826,7 @@ class SkillDeployerAPI:
                 "path": path,
                 "deploy_path": str(deploy_path),
                 "exists": deploy_path.exists(),
+                **self._diff_badge(deploy_path, source_names),
                 "custom": False
             })
         
@@ -846,11 +840,323 @@ class SkillDeployerAPI:
                 "path": agent["path"],
                 "deploy_path": str(deploy_path),
                 "exists": deploy_path.exists(),
+                **self._diff_badge(deploy_path, source_names),
                 "custom": True
             })
         
         return agents
-    
+
+    # ---------- Skill 目录差异（Agent 目录 vs 源目录） ----------
+
+    # 这些目录不是 skill，扫描差异时必须排除（_备份/_归档 在外部技能目录中很常见）
+    SKILL_DIR_SKIP_NAMES = {".system", "_备份", "_归档", "node_modules", "__pycache__"}
+
+    @classmethod
+    def _is_skill_dir_name(cls, name: str) -> bool:
+        """目录名是否可能是 skill（排除隐藏目录与备份/归档目录）。"""
+        return bool(name) and not name.startswith('.') and name not in cls.SKILL_DIR_SKIP_NAMES
+
+    @staticmethod
+    def _is_link_like(path: Path) -> bool:
+        """判断路径是否为符号链接或 Windows 目录联结（junction）。"""
+        try:
+            if os.path.islink(str(path)):
+                return True
+            return hasattr(os.path, "isjunction") and os.path.isjunction(str(path))
+        except OSError:
+            return False
+
+    # skill 源目录改名时常见的来源后缀（如「xxx（自研）」→ 链接仍用旧名「xxx」）
+    SKILL_SOURCE_SUFFIXES = ("（自研）", "(自研)", "（第三方）", "(第三方)", "（原创）", "(原创)")
+
+    @classmethod
+    def _skill_base_name(cls, name: str) -> str:
+        """去掉来源后缀得到基础名，用于把改名后的源目录与旧链接名归一。"""
+        for suffix in cls.SKILL_SOURCE_SUFFIXES:
+            if name.endswith(suffix):
+                return name[:-len(suffix)].strip()
+        return name
+
+    @classmethod
+    def _source_alias_map(cls, source_names: List[str]) -> Dict[str, str]:
+        """构建「别名 → 规范名」映射：原名优先，别名（去后缀）不冲突时追加。"""
+        aliases: Dict[str, str] = {}
+        for name in source_names:
+            aliases.setdefault(name, name)
+        for name in source_names:
+            base = cls._skill_base_name(name)
+            if base and base != name and base not in aliases:
+                aliases[base] = name
+        return aliases
+
+    def _is_skill_entry(self, entry: Path) -> bool:
+        """判断 skills 目录下的直接子目录项是否算一个插件。
+
+        源目录中也有以包形式发布的插件（根目录不一定有 SKILL.md），因此这里
+        按 skills 目录惯例将每个非隐藏、非备份目录视为一个插件。断链仍计为已部署项。
+        """
+        try:
+            if not self._is_skill_dir_name(entry.name):
+                return False
+            if self._is_link_like(entry):
+                return True
+            if not entry.is_dir():
+                return False
+            # 工具包源码目录名中带版本号，跳过版本号识别到的同一类发行包。
+            if entry.name.lower().startswith("agent-reach-"):
+                return False
+            return True
+        except OSError:
+            return False
+
+    def _scan_dir_skill_names(self, path: Path) -> List[str]:
+        """扫描一个 skills 目录下的 skill 名称（不递归，忽略隐藏/备份目录）。"""
+        names: List[str] = []
+        try:
+            if not path or not path.is_dir():
+                return names
+            for entry in path.iterdir():
+                if self._is_skill_entry(entry):
+                    names.append(entry.name)
+        except OSError:
+            pass
+        return sorted(names)
+
+    def _diff_for_target(self, deploy_path: Path, source_names: Optional[List[str]] = None) -> Dict[str, Any]:
+        """计算目标目录相对源目录的差异：extra=多出（仅目标有），missing=缺少（仅源有）。"""
+        source_list = source_names if source_names is not None else self._scan_dir_skill_names(self.claude_skills_path)
+        src = set(source_list)
+        aliases = self._source_alias_map(source_list)
+        # 目标就是源目录时不存在差异（避免把同一批 skill 误判为「多出」）
+        try:
+            if deploy_path and deploy_path.resolve() == self.claude_skills_path.resolve():
+                return {"extra": [], "missing": [], "source_names": sorted(src)}
+        except OSError:
+            pass
+
+        target = set()
+        try:
+            if deploy_path and deploy_path.is_dir():
+                # 部署链接可能沿用旧名称：① 链接指向仍存在的源目录 → 按解析路径取规范名；
+                # ② 源目录改名后链接悬空（如 xxx → xxx（自研））→ 按别名归一化。
+                # 两者都避免把同一个 skill 误报为「一多一少」。
+                source_by_resolved = {}
+                for source_name in src:
+                    try:
+                        source_by_resolved[(self.claude_skills_path / source_name).resolve()] = source_name
+                    except OSError:
+                        pass
+                for entry in deploy_path.iterdir():
+                    if not self._is_skill_entry(entry):
+                        continue
+                    canonical_name = None
+                    if self._is_link_like(entry):
+                        try:
+                            canonical_name = source_by_resolved.get(entry.resolve())
+                        except OSError:
+                            pass
+                        # 悬空链接（源目录改名）或解析失败时，用别名匹配链接名
+                        if canonical_name is None:
+                            canonical_name = aliases.get(entry.name)
+                    target.add(canonical_name or entry.name)
+        except OSError:
+            pass
+        return {
+            "extra": sorted(target - src),
+            "missing": sorted(src - target),
+            "source_names": sorted(src),
+        }
+
+    def _diff_badge(self, deploy_path: Path, source_names: Optional[List[str]] = None) -> Dict[str, int]:
+        """供 Agent/项目列表卡片显示的两个差异计数。"""
+        try:
+            diff = self._diff_for_target(deploy_path, source_names)
+            return {"diff_extra": len(diff["extra"]), "diff_missing": len(diff["missing"])}
+        except Exception:
+            return {"diff_extra": 0, "diff_missing": 0}
+
+    def get_agent_skill_diff(self, target_name: str) -> Dict[str, Any]:
+        """返回某个 Agent/项目目录相对源目录的差异明细（点击数字时调用）。"""
+        try:
+            target = self._resolve_target(target_name)
+            if not target:
+                return {"success": False, "message": f"未找到目标: {target_name}"}
+
+            agent_path = Path(os.path.expanduser(target["path"]))
+            deploy_path = self._agent_deploy_dir(agent_path, target.get("type", "agent"))
+            diff = self._diff_for_target(deploy_path)
+
+            extra = []
+            for name in diff["extra"]:
+                p = deploy_path / name
+                is_link = self._is_link_like(p)
+                try:
+                    exists = p.exists()
+                except OSError:
+                    exists = False
+                extra.append({
+                    "name": name,
+                    "path": str(p),
+                    # 断链时打开其所在目录，至少能看到残留条目
+                    "open_path": str(p) if exists else str(deploy_path),
+                    "is_link": is_link,
+                    "exists": exists,
+                })
+
+            missing = []
+            for name in diff["missing"]:
+                p = self._resolve_skill_path(name)
+                missing.append({
+                    "name": name,
+                    "path": str(p),
+                    "open_path": str(p),
+                    "is_link": False,
+                    "exists": p.exists(),
+                })
+
+            return {
+                "success": True,
+                "agent": target_name,
+                "deploy_path": str(deploy_path),
+                "source_path": str(self.claude_skills_path),
+                "extra": extra,
+                "missing": missing,
+            }
+        except Exception as e:
+            return {"success": False, "message": f"读取目录差异失败: {str(e)}"}
+
+    def migrate_skill_to_source(self, target_name: str, skill_name: str) -> Dict[str, Any]:
+        """把 Agent 目录中「多出」的 skill 剪切到源目录，并在原位置建立符号链接。"""
+        src_path = None
+        try:
+            target = self._resolve_target(target_name)
+            if not target:
+                return {"success": False, "message": f"未找到目标: {target_name}"}
+
+            name = (skill_name or "").strip()
+            if not self._is_skill_dir_name(name) or "/" in name or "\\" in name or name in (".", ".."):
+                return {"success": False, "message": "skill 名称非法"}
+            if name.lower().startswith("agent-reach-"):
+                return {"success": False, "message": "工具包源码不是单独的插件，不能迁移"}
+
+            agent_path = Path(os.path.expanduser(target["path"]))
+            deploy_path = self._agent_deploy_dir(agent_path, target.get("type", "agent"))
+            src_path = deploy_path / name
+            dst_path = self.claude_skills_path / name
+
+            if not self._lexists(src_path):
+                return {"success": False, "message": f"未找到 skill: {name}"}
+            if self._is_link_like(src_path):
+                return {"success": False, "message": f"{name} 已是链接，无需迁移"}
+            if self._lexists(dst_path):
+                return {"success": False, "message": f"源目录已存在同名 skill: {name}，请先改名或清理"}
+            if not self._is_skill_entry(src_path):
+                return {"success": False, "message": f"{name} 不是有效的 skill 目录"}
+
+            # 安全校验：目标不能在源目录内，且待迁移项必须位于该 Agent 的部署目录下
+            try:
+                src_resolved = src_path.resolve()
+                deploy_resolved = deploy_path.resolve()
+                source_resolved = self.claude_skills_path.resolve()
+                if src_resolved == source_resolved or self._path_within(src_resolved, source_resolved):
+                    return {"success": False, "message": "保护: skill 已位于源目录"}
+                if src_resolved == deploy_resolved or not self._path_within(src_resolved, deploy_resolved):
+                    return {"success": False, "message": "保护: skill 路径异常，拒绝迁移"}
+            except OSError:
+                return {"success": False, "message": "读取路径失败，拒绝迁移"}
+
+            self.claude_skills_path.mkdir(parents=True, exist_ok=True)
+            self._clear_readonly(src_path)
+            shutil.move(str(src_path), str(dst_path))
+
+            try:
+                self._deploy_symlink(dst_path, src_path)
+            except Exception:
+                # 建链失败则回滚，避免 skill 从 Agent 目录消失
+                try:
+                    self._clear_readonly(dst_path)
+                    shutil.move(str(dst_path), str(src_path))
+                except Exception:
+                    pass
+                raise
+
+            return {
+                "success": True,
+                "message": f"已迁移 {name} → 源目录，并在 {target_name} 原位置建立符号链接",
+            }
+        except Exception as e:
+            return {"success": False, "message": f"迁移失败: {self._friendly_path_error(e, src_path or '')}"}
+
+    def deploy_skill_to_target(self, target_name: str, skill_name: str, method: str = "symlink") -> Dict[str, Any]:
+        """把源目录中缺失的单个 skill 部署到指定 Agent/项目（符号链接或完整复制）。"""
+        try:
+            name = (skill_name or "").strip()
+            if not self._is_skill_dir_name(name) or "/" in name or "\\" in name or name in (".", ".."):
+                return {"success": False, "message": "skill 名称非法"}
+
+            source = self._resolve_skill_path(name)
+            if not source.exists() or not source.is_dir():
+                return {"success": False, "message": f"源目录中未找到 skill: {name}"}
+
+            target = self._resolve_target(target_name)
+            if not target:
+                return {"success": False, "message": f"未找到目标: {target_name}"}
+
+            agent_path = Path(os.path.expanduser(target["path"]))
+            deploy_path = self._agent_deploy_dir(agent_path, target.get("type", "agent"))
+            if self._lexists(deploy_path / name):
+                return {"success": False, "message": f"{target_name} 中已存在同名 skill: {name}"}
+
+            result = self.deploy_skills([name], [target_name], method)
+            if result.get("success"):
+                result["message"] = f"已为 {target_name} 部署 {name}（{'硬链接/完整复制' if method == 'copy' else '符号链接'}）"
+            return result
+        except Exception as e:
+            return {"success": False, "message": f"部署失败: {str(e)}"}
+
+    def delete_skill_from_target(self, target_name: str, skill_name: str) -> Dict[str, Any]:
+        """删除「多出」项：只删 Agent/项目 部署目录里的该 skill，绝不动源目录。
+
+        与 delete_skills_from_agents 的区别：单项精确删除，供差异弹窗的「删除」按钮使用。
+        实体目录会被整目录删除（不可恢复），符号链接/悬空链接仅删链接本身。
+        """
+        try:
+            name = (skill_name or "").strip()
+            if not self._is_skill_dir_name(name) or "/" in name or "\\" in name or name in (".", ".."):
+                return {"success": False, "message": "skill 名称非法"}
+
+            target = self._resolve_target(target_name)
+            if not target:
+                return {"success": False, "message": f"未找到目标: {target_name}"}
+
+            agent_path = Path(os.path.expanduser(target["path"]))
+            deploy_path = self._agent_deploy_dir(agent_path, target.get("type", "agent"))
+            victim = deploy_path / name
+
+            if not self._lexists(victim):
+                return {"success": False, "message": f"{target_name} 中未找到 skill: {name}"}
+
+            # 安全校验：目标必须是该 Agent 部署目录的直接子项；源目录本身绝不删
+            try:
+                deploy_resolved = deploy_path.resolve()
+                victim_resolved = victim.resolve()
+                source_resolved = self.claude_skills_path.resolve()
+                if victim_resolved == deploy_resolved or self._path_within(victim_resolved, source_resolved):
+                    return {"success": False, "message": "保护: 拒绝删除源目录或部署目录本身"}
+                if not self._path_within(Path(os.path.abspath(str(victim))), Path(os.path.abspath(str(deploy_path)))):
+                    return {"success": False, "message": "保护: skill 路径异常，拒绝删除"}
+            except OSError:
+                return {"success": False, "message": "读取路径失败，拒绝删除"}
+
+            is_link = self._is_link_like(victim)
+            self._force_rmtree(victim)
+            return {
+                "success": True,
+                "message": f"已删除 {target_name} 中的 {name}" + ("（仅链接）" if is_link else "（目录）"),
+            }
+        except Exception as e:
+            return {"success": False, "message": f"删除失败: {str(e)}"}
+
     def get_skill_readme(self, skill_name: str) -> str:
         """获取skill的README内容"""
         clean_name = skill_name.replace("[系统] ", "")
