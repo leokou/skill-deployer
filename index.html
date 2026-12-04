@@ -1675,7 +1675,7 @@
                     <div style="display: flex; gap: 8px;">
                         <input type="text" id="skillsPathInput" class="search-input" 
                                style="flex: 1; margin-bottom: 0;"
-                               placeholder="例如: C:\Users\leokou\.claude\skills">
+                               placeholder="例如: {HOME}\.claude\skills">
                         <button class="btn" onclick="selectFolder()" style="white-space: nowrap;">
                             选择文件夹
                         </button>
@@ -1760,7 +1760,7 @@
                     <div style="display: flex; gap: 8px;">
                         <input type="text" id="targetPathInput" class="search-input"
                                style="flex: 1; margin-bottom: 0;"
-                               placeholder="例如: C:\Users\leokou\myagent">
+                               placeholder="例如: {HOME}\myagent">
                         <button class="btn" id="selectTargetFolderBtn" onclick="selectTargetFolder()" style="white-space: nowrap;">
                             选择文件夹
                         </button>
@@ -3706,7 +3706,7 @@ let editingTargetBuiltin = false;
             } else {
                 nameLabel.textContent = 'Agent 名称';
                 nameInput.placeholder = '例如: My Agent';
-                pathInput.placeholder = '例如: C:\\Users\\leokou\\myagent';
+                pathInput.placeholder = '例如: {HOME}\\myagent';
                 pathHint.textContent = '路径若以 skills 结尾则直接作为部署目录，否则自动在其下创建 skills 子文件夹（Agent 不使用 .openwork）';
             }
             // 重置标题和按钮文字（新增模式）

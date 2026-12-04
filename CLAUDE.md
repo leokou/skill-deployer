@@ -119,7 +119,7 @@ ie4uinit.exe -show      # 换图后刷新 Windows 图标缓存，否则桌面仍
 - index.html 中的 API 调用必须与 deployer.py 中的方法名一致
 - Agent 路径配置在 `AGENTS` 列表中，修改时需同步更新 README.md
 - Skills 扫描支持 `SKILL.md` 和 `README.md` 两种格式
-- 源目录默认为 `D:\project\Leo Skill Library`（母体），可在 GUI 中修改并持久化到 `~/.skill-deployer/config.json`
+- 源目录按 `_DEFAULT_SKILLS_PATHS` 检测：`~/Leo Skill Library`、`~/Skills Library`、`~/.claude/skills`；可在 GUI 中修改并持久化到 `~/.skill-deployer/config.json`
 - 打开文件夹使用 `subprocess.Popen` + `CREATE_NO_WINDOW` 避免终端闪烁
 - 部署创建的是**符号链接**而非复制：Windows 上无管理员权限/开发者模式时 `os.symlink` 抛 WinError 1314，部署会失败并提示开启开发者模式；删除符号链接用 `unlink`，不能用 `rmtree`（Python 3.8+ 对符号链接直接抛错）
 - 部署前会校验目标路径合法性并自动创建缺失目录（`deploy_path.mkdir(parents=True)`）；路径录入统一走 `_clean_path_text` 清洗，避免粘贴混入非法字符导致 WinError123

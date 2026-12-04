@@ -61,8 +61,18 @@ AGENTS = [
     },
 ]
 
-# 源目录（母体）：Leo Skill Library
-CLAUDE_SKILLS_PATH = r"D:\project\Leo Skill Library"
+# 源目录（母体）：Leo Skill Library。
+# 优先使用常见安装目录；若不存在则回退到用户目录中的标准 Skills 路径，
+# 首次使用时也可以在应用设置中改成自己的 Skill 库目录。
+_DEFAULT_SKILLS_PATHS = (
+    Path.home() / "Leo Skill Library",
+    Path.home() / "Skills Library",
+    Path.home() / ".claude" / "skills",
+)
+CLAUDE_SKILLS_PATH = str(next(
+    (path for path in _DEFAULT_SKILLS_PATHS if path.is_dir()),
+    _DEFAULT_SKILLS_PATHS[0],
+))
 
 # 工具配置目录（独立于源目录，避免污染母体，也避免旧配置覆盖新默认源）
 CONFIG_DIR = Path(os.path.expanduser("~/.skill-deployer"))
