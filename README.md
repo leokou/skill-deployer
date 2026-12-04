@@ -9,6 +9,14 @@
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6)
 ![UI](https://img.shields.io/badge/UI-pywebview-6c5ce7)
 
+## 下载最新版 / Latest Release
+
+**[下载 Windows 独立版](https://github.com/leokou/skill-deployer/releases/latest/download/skill-deployer.exe)** — 无需安装 Python，下载后双击运行。
+
+**[Download the latest Windows build](https://github.com/leokou/skill-deployer/releases/latest/download/skill-deployer.exe)** — no Python installation required; download and run.
+
+[完整更新记录 / Release notes](https://github.com/leokou/skill-deployer/releases)
+
 ---
 
 ## 界面预览 / Preview
@@ -22,8 +30,8 @@
 - **自动扫描**：读取中央 Skill 库（母体）下的所有 Skills，左侧面板集中管理
 - **Auto-scan**: Reads all Skills from the central Skill Library ("source"), managed centrally in the left panel.
 
-- **双页签目标**：右侧「智能体 skill 目录」与「项目 skill 目录」两个页签切换；页脚操作按钮顺序为「全选 / 取消 / 反选 / 添加」，均按当前激活页签操作。**目标默认不勾选**，部署与「清理勾选」只作用于当前页签中已勾选的目标；「全部清除」作用于当前页签下全部目标
-- **Dual-tab targets**: Switch between the "Agent skills" and "Project skills" tabs; the footer actions are ordered "Select All / Deselect / Invert / Add" and apply to the currently active tab. **Targets are unchecked by default** — deploy and "Cleanup Selected" only affect the targets checked in the active tab; "Clear All" applies to every target in the active tab.
+- **双页签目标**：右侧「智能体 skill 目录」与「项目 skill 目录」两个页签切换；页脚操作按钮顺序为「全选 / 取消 / 反选 / 添加」，均按当前激活页签操作。**首次启动默认全选 Skills 与所有目标**；刷新时保留用户的勾选状态。部署与「清理勾选」只作用于当前页签中已勾选的目标；「全部清除」作用于当前页签下全部目标
+- **Dual-tab targets**: Switch between the "Agent skills" and "Project skills" tabs; the footer actions are ordered "Select All / Deselect / Invert / Add" and apply to the currently active tab. **On first launch, all Skills and targets are selected by default**; refreshes preserve your selections. Deploy and "Cleanup Selected" only affect checked targets in the active tab; "Clear All" applies to every target in that tab.
 
 - **勾选不会被清空 / Selection is never wiped**: 部署、清理完成后，左侧 skill 勾选与右侧目标勾选都**原样保留**，方便换目标或换方式连续操作，无需重选。
 - **Selection is never wiped**: after deploying or cleaning up, both the skill checkboxes and the target checkboxes are kept as-is, so you can switch targets or methods and deploy again without re-selecting.
@@ -56,13 +64,19 @@
 
 - **目录卡片移动 / Move directory entries**: 右侧面板卡片右键，把条目在「智能体 / 项目」两个列表间重新归类（仅改归类，不动磁盘文件）。Right-click a card in the right panel to reclassify it between the Agent and Project lists (reclassification only — files on disk are untouched).
 
+- **Agent Skill 差异治理 / Agent skill diff management**: 右侧 Agent/项目卡片在勾选框前显示差异计数：红色「多出」(+N)、绿色「缺少」(-M)；**与源目录一致时不显示数字**，点击计数弹出明细。弹窗分「多出（仅 Agent 有）/ 缺少（仅源目录有）」两栏，每行可「复制插件名 / 打开文件夹」，多出的实体目录可「迁移」（剪切到源目录并在 Agent 原位建符号链接）或「删除」（不动源目录），缺少项可「部署符号链接 / 部署硬链接」；两栏标题行各有「复制全部」按钮（每行一个名字）。所有确认使用应用内弹窗，无系统原生弹窗。
+- **Agent Skill diff management**: Each Agent/project card shows red extra (+N) and green missing (-M) counts before its checkbox — **no number is shown when the directory matches the source**. Click to open a detail modal split into "Extra (Agent only)" / "Missing (source only)". Each row offers "Copy name / Open folder"; extra physical skills can be "Migrated" (moved into the source library with a symlink left in place) or "Deleted" (source untouched); missing skills can be deployed as symlinks or full copies. Each section header has a "Copy all" button. All confirmations use in-app dialogs, never native ones.
+
 - **Skill 移动 / Move skills**: 右键 skill 可将它从源目录剪切到所选目标的 skills 目录。Right-click a skill to move it from the source directory into a selected target's skills directory.
 
-- **Skill 备注 / Skill notes**: 右键「备注」或列表「查看」旁的备注按钮，查看 / 编辑备注。Right-click → "Notes", or use the notes button next to "View" to read / edit notes.
+- **Skill 备注 / Skill notes**: 每个 skill 列表项都有「笔」图标（有备注时实心、无备注时半透明），悬浮显示备注，点击查看 / 编辑。备注保存在用户配置中。Right-click → "Notes", or use the always-visible pencil icon on each skill row to read / edit notes; notes are stored in your user configuration.
+
+- **README 预览 / README preview**: 点「查看」默认以 Markdown 渲染视图打开（标题、列表、表格、代码块、链接等），头部「复制」复制原文，「源码 / 视图」按钮可来回切换，视图内文字可选中复制。Clicking "View" opens a rendered Markdown view (headings, lists, tables, code blocks, links); "Copy" copies the raw Markdown, and the "Source / View" button toggles both ways with selectable text.
 
 - **收藏管理 / Favorites**: ⭐ 收藏常用 Skill，快速筛选。Star frequently used Skills for quick filtering.
+- **来源筛选 / Origin filter**: 搜索框上方「全部 / 收藏 / 自研 / 第三方」四个页签一键切换，按 skill 的「自研 / 第三方」标签过滤（可与标签下拉叠加）。Four tabs — All / Favorites / Self-developed / Third-party — switch instantly; the last two filter by the corresponding skill tag and can be combined with the tag dropdown.
 
-- **自定义配置 / Custom configuration**: 支持自定义 Agent、自定义项目目录、自定义 Skill 源目录。Supports custom agents, custom project directories, and a custom Skill source directory.
+- **自定义配置 / Custom configuration**: 支持自定义 Agent、自定义项目目录、自定义 Skill 源目录。应用会自动检测常见 Skill 库目录；如果没有找到，可在设置中选择自己的 Skill 库。Supports custom agents, custom project directories, and a custom Skill source directory. The app detects common Skill library locations automatically; if none is found, choose your own library in Settings.
 
 ## 支持的 Agent / Supported Agents
 
@@ -74,8 +88,6 @@
 | WorkBuddy | `~/.workbuddy/skills` |
 | TRAE WorkCN | `~/.trae/skills` |
 | Trae CN | `~/.trae-cn/skills` |
-| CodeBuddy | `~/.codebuddy/skills` |
-| Reasonix | `~/.reasonix/skills` |
 
 ## 环境要求 / Requirements
 
@@ -111,10 +123,14 @@ Or simply double-click `启动.bat` in the project root.
 
 ## 使用说明 / Usage
 
+首次启动时，应用按以下顺序查找 Skill 源目录：`~/Leo Skill Library`、`~/Skills Library`、`~/.claude/skills`。如果以上目录均不存在，请打开「设置」选择你的 Skill 库目录；路径会保存到用户配置中。
+
+On first launch, the app looks for a Skill source directory in this order: `~/Leo Skill Library`, `~/Skills Library`, then `~/.claude/skills`. If none exists, open Settings and select your Skill library; the path is saved in your user configuration.
+
 1. 启动后，左侧面板显示中央 Skill 库下的所有 Skills，右侧面板显示各 Agent / 项目的 skills 目录
    After startup, the left panel lists all Skills in the central library; the right panel shows each Agent's / project's skills directory.
-2. 勾选要部署的 Skills（支持多选），右侧**切到目标所在页签并勾选目标**（默认不勾选，可点「全选」一键勾选当前页签全部目标）
-   Check the Skills to deploy (multi-select supported), then switch to the tab holding your targets and check them (nothing is checked by default; use "Select All" to check every target in the active tab).
+2. 首次启动时 Skills 与全部目标默认全选；按需调整勾选，右侧切到目标所在页签。刷新后保留当前勾选状态。
+   On first launch, all Skills and targets are selected by default. Adjust the selection as needed and switch to the tab holding your targets; selections persist after refresh.
 3. 点击「部署符号链接」或「部署硬链接」，在确认框中核对页签 / skill 数量 / 目标数量后执行
    Click "Deploy Symlink" or "Deploy Copy" and verify the tab, skill count and target count in the confirmation dialog before proceeding.
 4. 右键 skill →「打标签」管理标签；「标签 ▾」下拉筛选；「管理标签」弹窗增删改查
@@ -123,6 +139,10 @@ Or simply double-click `启动.bat` in the project root.
    Right-click an agent / project card to add / edit / move / remove / open its directory; hidden built-in agents can be restored in Settings.
 6. 部署结果以单条概要提示弹出；底部日志默认收起，点击「日志」表头展开查看明细
    Deployment results pop up as a single summary toast; the bottom log is collapsed by default — click the "Log" header to expand details.
+7. 点 skill 行的「笔」查看 / 编辑一句话备注；点「查看」打开 Markdown 预览，用「源码 / 视图」切换、「复制」复制原文
+   Click the pencil on a skill row to read / edit its one-line note; click "View" for the Markdown preview, toggle with "Source / View" and copy the raw text with "Copy".
+8. 右侧卡片勾选框前的红绿数字可点开差异弹窗，逐项迁移 / 删除 / 部署，或用「复制全部」批量复制名字
+   Click the red/green diff number before an agent card to open the detail modal — migrate / delete / deploy individual skills, or use "Copy all" to batch-copy names.
 
 ### 快捷键 / Shortcuts
 
@@ -144,6 +164,7 @@ All configuration is stored under the user directory `~/.skill-deployer/`.
 | `projects.json` | 项目 skill 目录配置 / Project skills directory configuration |
 | `favorites.json` | 收藏列表 / Favorites list |
 | `skill_tags.json` | Skill 标签数据 / Skill tag data |
+| `notes.json` | Skill 备注（含每个 skill 的一句话功能说明）/ Skill notes (one-line description per skill) |
 
 ## 技术架构 / Architecture
 
@@ -156,8 +177,8 @@ index.html    前端界面：单文件 HTML + 原生 JavaScript（无构建步�
               One-click launcher (runs pythonw in the background)
 ```
 
-- 前后端通过 `pywebview.api.*` 桥接；前端改动保存后重启即生效，无需打包
-- The frontend and backend communicate via `pywebview.api.*`; frontend changes take effect on restart — no packaging needed.
+- 前后端通过 `pywebview.api.*` 桥接；源码模式下修改后重启应用即可生效。发布版 EXE 内含前后端快照，更新源码后需重新打包。
+- The frontend and backend communicate via `pywebview.api.*`; restart the app to apply source-mode edits. The release EXE bundles a snapshot of the frontend and backend, so rebuild it after source changes.
 
 ## 开发与打包 / Development & Packaging
 

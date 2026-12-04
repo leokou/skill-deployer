@@ -12,8 +12,10 @@ dist/
 # 本地测试目录
 .workbuddy/
 
-# 内部开发文档（上传 GitHub 前确认是否需要公开）
+# 内部开发文档与本地开发工具配置
 MEMORY.md
+.serena/
+.atomcode/
 
 # 系统文件
 Thumbs.db
